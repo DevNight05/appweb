@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AquaReport Chitré</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+/* ====================================================
+   RESET & VARIABLES
+   ==================================================== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue-dark:#0077B6;--blue-mid:#0096C7;--blue-light:#00B4D8;
+  --blue-pale:#90E0EF;--blue-ghost:#CAF0F8;
+  --white:#FFFFFF;--gray-50:#F8FAFC;--gray-100:#F1F5F9;
+  --gray-200:#E2E8F0;--gray-400:#94A3B8;--gray-500:#64748B;
+  --gray-700:#334155;--gray-900:#0F172A;
+  --text-main:#1E293B;--text-muted:#64748B;
+  --success:#10B981;--warning:#F59E0B;--danger:#EF4444;--info:#6366F1;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.08);
+  --shadow-md:0 4px 20px rgba(0,119,182,.14);
+  --shadow-lg:0 12px 40px rgba(0,119,182,.2);
+  --shadow-xl:0 24px 60px rgba(0,119,182,.25);
+  --radius-sm:8px;--radius-md:14px;--radius-lg:22px;--radius-xl:32px;
+  --nav-h:68px;--tr:.25s cubic-bezier(.4,0,.2,1);
+  /* Dark mode */
+  --bg:#FFFFFF;--bg2:#F8FAFC;--bg3:#F1F5F9;
+  --border:rgba(0,119,182,.12);--card-bg:#FFFFFF;
+}
+[data-theme="dark"]{
+  --bg:#0B1622;--bg2:#111D2E;--bg3:#162236;
+  --border:rgba(0,180,216,.15);--card-bg:#111D2E;
+  --text-main:#E2E8F0;--text-muted:#94A3B8;--gray-50:#111D2E;
+  --gray-100:#162236;--gray-200:#1E2D42;--gray-700:#CBD5E1;
+  --gray-900:#F8FAFC;--white:#0B1622;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;color:var(--text-main);background:var(--bg);line-height:1.6;overflow-x:hidden;transition:background var(--tr),color var(--tr)}
+.container{max-width:1200px;margin:0 auto;padding:0 24px}
+img{max-width:100%;display:block}
+a{color:var(--blue-dark);text-decoration:none;transition:color var(--tr)}
+a:hover{color:var(--blue-light)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--blue-light);outline-offset:3px;border-radius:4px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--blue-mid);border-radius:99px}
+
+/* ====================================================
+   NAVBAR
+   ==================================================== */
+.navbar{position:fixed;top:0;left:0;right:0;height:var(--nav-h);background:rgba(255,255,255,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);z-index:1000;transition:box-shadow var(--tr),background var(--tr)}
+[data-theme="dark"] .navbar{background:rgba(11,22,34,.92)}
+.navbar.scrolled{box-shadow:var(--shadow-md)}
+.nav-container{max-width:1320px;margin:0 auto;padding:0 24px;height:100%;display:flex;align-items:center;gap:20px}
+.nav-brand{display:flex;align-items:center;gap:10px;font-family:'Space Grotesk',sans-serif;font-weight:700;text-decoration:none}
+.brand-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--blue-dark),var(--blue-light));border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;box-shadow:0 4px 12px rgba(0,119,182,.4)}
+.brand-text{display:flex;flex-direction:column;line-height:1.1}
+.brand-main{font-size:18px;color:var(--blue-dark);letter-spacing:-.3px}
+.brand-sub{font-size:11px;color:var(--text-muted);font-weight:500;letter-spacing:.5px;text-transform:uppercase}
+.nav-links{display:flex;list-style:none;gap:4px;margin-left:auto}
+.nav-link{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;color:var(--text-muted);font-size:.875rem;font-weight:500;transition:all var(--tr);white-space:nowrap}
+.nav-link:hover,.nav-link.active{color:var(--blue-dark);background:var(--blue-ghost)}
+[data-theme="dark"] .nav-link:hover,[data-theme="dark"] .nav-link.active{background:rgba(0,180,216,.12)}
+.nav-link i{font-size:.8rem}
+.nav-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
+/* Theme toggle */
+.btn-theme{width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:var(--bg2);color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.85rem;transition:all var(--tr)}
+.btn-theme:hover{background:var(--blue-ghost);color:var(--blue-dark);border-color:var(--blue-pale)}
+.btn-login{display:flex;align-items:center;gap:7px;padding:9px 18px;border-radius:10px;background:linear-gradient(135deg,var(--blue-dark),var(--blue-light));color:#fff;border:none;font-size:.875rem;font-weight:600;cursor:pointer;transition:all var(--tr);box-shadow:0 4px 14px rgba(0,119,182,.35)}
+.btn-login:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,119,182,.45)}
+.user-menu{position:relative}
+.user-avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--blue-dark),var(--blue-light));display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;cursor:pointer;box-shadow:0 3px 10px rgba(0,119,182,.35);transition:transform var(--tr)}
+.user-avatar:hover{transform:scale(1.08)}
+.user-dropdown{position:absolute;top:calc(100% + 10px);right:0;background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius-md);padding:10px 0;min-width:200px;box-shadow:var(--shadow-lg);opacity:0;visibility:hidden;transform:translateY(-8px);transition:all var(--tr);z-index:200}
+.user-dropdown.open{opacity:1;visibility:visible;transform:translateY(0)}
+.welcome-text{display:block;padding:10px 16px 8px;font-weight:600;color:var(--text-main);font-size:.85rem;border-bottom:1px solid var(--border);margin-bottom:6px}
+.user-dropdown a{display:flex;align-items:center;gap:9px;padding:9px 16px;color:var(--text-muted);font-size:.875rem;transition:all var(--tr)}
+.user-dropdown a:hover{background:var(--bg2);color:var(--blue-dark);padding-left:20px}
+.hamburger{display:none;flex-direction:column;justify-content:center;gap:5px;width:38px;height:38px;background:none;border:1px solid var(--border);border-radius:8px;cursor:pointer;padding:8px}
+.hamburger span{display:block;width:100%;height:2px;background:var(--text-main);border-radius:2px;transition:all var(--tr)}
+.hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.hamburger.open span:nth-child(2){opacity:0}
+.hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+/* Notification bell */
+.notif-bell{position:relative;width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:var(--bg2);color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.85rem;transition:all var(--tr)}
+.notif-bell:hover{background:var(--blue-ghost);color:var(--blue-dark)}
+.notif-count{position:absolute;top:0;right:0;width:16px;height:16px;background:var(--danger);color:#fff;border-radius:50%;font-size:.6rem;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
+.notif-panel{position:absolute;top:calc(100% + 10px);right:0;background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius-md);width:320px;box-shadow:var(--shadow-lg);opacity:0;visibility:hidden;transform:translateY(-8px);transition:all var(--tr);z-index:200}
+.notif-panel.open{opacity:1;visibility:visible;transform:translateY(0)}
+.notif-header{padding:14px 16px;border-bottom:1px solid var(--border);font-weight:700;font-size:.9rem;color:var(--text-main);display:flex;align-items:center;justify-content:space-between}
+.notif-list{max-height:300px;overflow-y:auto}
+.notif-item{padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background var(--tr)}
+.notif-item:hover{background:var(--bg2)}
+.notif-item.unread{background:rgba(0,180,216,.06)}
+.notif-item-title{font-size:.82rem;font-weight:600;color:var(--text-main);margin-bottom:2px}
+.notif-item-body{font-size:.76rem;color:var(--text-muted)}
+.notif-item-time{font-size:.7rem;color:var(--gray-400);margin-top:3px}
+.notif-empty{padding:24px;text-align:center;color:var(--text-muted);font-size:.85rem}
+
+/* ====================================================
+   HERO
+   ==================================================== */
+.hero{min-height:100vh;padding:calc(var(--nav-h) + 60px) 24px 60px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#001F3F 0%,#003566 40%,#0077B6 80%,#00B4D8 100%);position:relative;overflow:hidden}
+.hero-particles{position:absolute;inset:0;pointer-events:none}
+.hero-particle{position:absolute;border-radius:50%;background:rgba(255,255,255,.15);animation:floatUp linear infinite}
+@keyframes floatUp{0%{transform:translateY(100vh) rotate(0deg);opacity:0}10%{opacity:1}90%{opacity:.6}100%{transform:translateY(-100px) rotate(360deg);opacity:0}}
+.hero-inner{max-width:1200px;width:100%;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.15);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.25);color:#fff;padding:8px 18px;border-radius:99px;font-size:.8rem;font-weight:600;letter-spacing:.5px;margin-bottom:24px;text-transform:uppercase}
+.hero-title{font-family:'Space Grotesk',sans-serif;font-size:clamp(2.4rem,5vw,3.8rem);font-weight:700;color:#fff;line-height:1.1;margin-bottom:20px}
+.hero-title .accent{color:var(--blue-pale);display:block}
+.hero-subtitle{color:rgba(255,255,255,.8);font-size:1.05rem;max-width:500px;margin-bottom:36px;line-height:1.7}
+.hero-cta{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:48px}
+.btn-primary{display:inline-flex;align-items:center;gap:8px;padding:13px 26px;border-radius:12px;background:linear-gradient(135deg,#00B4D8,#0096C7);color:#fff;border:none;font-size:.95rem;font-weight:700;cursor:pointer;transition:all var(--tr);box-shadow:0 6px 20px rgba(0,180,216,.4);letter-spacing:.3px}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,180,216,.55)}
+.btn-outline{display:inline-flex;align-items:center;gap:8px;padding:13px 26px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.4);font-size:.95rem;font-weight:600;cursor:pointer;transition:all var(--tr);backdrop-filter:blur(6px)}
+.btn-outline:hover{background:rgba(255,255,255,.22);transform:translateY(-2px)}
+.hero-stats{display:flex;gap:32px;padding:24px 32px;background:rgba(255,255,255,.1);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.2);border-radius:var(--radius-lg);width:fit-content}
+.stat-item{text-align:center}
+.stat-num{display:block;font-size:2rem;font-weight:800;color:#fff;font-family:'Space Grotesk',sans-serif;line-height:1}
+.stat-label{font-size:.72rem;color:rgba(255,255,255,.7);text-transform:uppercase;letter-spacing:.6px;margin-top:4px;display:block}
+.stat-divider{width:1px;background:rgba(255,255,255,.25)}
+/* Hero globe */
+.hero-visual{display:flex;align-items:center;justify-content:center}
+.water-globe{width:320px;height:320px;position:relative}
+.globe-inner{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(0,180,216,.3),rgba(0,50,100,.8));border:2px solid rgba(0,180,216,.4);box-shadow:0 0 60px rgba(0,180,216,.3),inset 0 0 60px rgba(0,119,182,.2);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;animation:globePulse 4s ease-in-out infinite}
+@keyframes globePulse{0%,100%{box-shadow:0 0 60px rgba(0,180,216,.3),inset 0 0 60px rgba(0,119,182,.2)}50%{box-shadow:0 0 80px rgba(0,180,216,.5),inset 0 0 80px rgba(0,119,182,.3)}}
+.globe-icon{font-size:5rem;color:rgba(255,255,255,.85);z-index:2;position:relative}
+.ring{position:absolute;border-radius:50%;border:1px solid rgba(0,180,216,.3);animation:ringExpand 3s ease-out infinite}
+.ring.r1{width:110%;height:110%;top:-5%;left:-5%;animation-delay:0s}
+.ring.r2{width:125%;height:125%;top:-12.5%;left:-12.5%;animation-delay:1s}
+.ring.r3{width:140%;height:140%;top:-20%;left:-20%;animation-delay:2s}
+@keyframes ringExpand{0%{opacity:.7;transform:scale(.9)}100%{opacity:0;transform:scale(1.1)}}
+.wave-container{position:absolute;bottom:0;left:0;right:0;height:40%}
+.wave{width:100%;height:100%;animation:waveFlow 3s ease-in-out infinite}
+@keyframes waveFlow{0%,100%{transform:translateX(0)}50%{transform:translateX(-5%)}}
+
+/* ====================================================
+   SECTIONS COMMON
+   ==================================================== */
+section{padding:80px 0;background:var(--bg)}
+section:nth-child(even){background:var(--bg2)}
+.section-header{text-align:center;margin-bottom:48px}
+.section-header h2{font-family:'Space Grotesk',sans-serif;font-size:clamp(1.6rem,3vw,2.4rem);font-weight:700;color:var(--text-main);margin-bottom:12px}
+.section-header p{color:var(--text-muted);font-size:1rem;max-width:560px;margin:0 auto}
+.section-tag{display:inline-flex;align-items:center;gap:6px;background:var(--blue-ghost);color:var(--blue-dark);padding:6px 14px;border-radius:99px;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px}
+[data-theme="dark"] .section-tag{background:rgba(0,180,216,.15);color:var(--blue-pale)}
+
+/* ====================================================
+   INCIDENT TYPES
+   ==================================================== */
+.incident-types{background:var(--bg2)}
+.incidents-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:20px}
+.incident-card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius-md);padding:28px 20px;text-align:center;cursor:pointer;transition:all var(--tr);position:relative;overflow:hidden}
+.incident-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--blue-dark),var(--blue-light));opacity:0;transition:opacity var(--tr)}
+.incident-card:hover{transform:translateY(-5px);box-shadow:var(--shadow-lg);border-color:var(--blue-light)}
+.incident-card:hover::before{opacity:.05}
+.incident-icon{width:60px;height:60px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin:0 auto 16px;transition:transform var(--tr)}
+.incident-card:hover .incident-icon{transform:scale(1.1)}
+.incident-card h3{font-size:.9rem;font-weight:700;color:var(--text-main);margin-bottom:8px}
+.incident-card p{font-size:.78rem;color:var(--text-muted);line-height:1.5}
+.incident-icon.leak{background:linear-gradient(135deg,#BFDBFE,#93C5FD);color:#1D4ED8}
+.incident-icon.pipe{background:linear-gradient(135deg,#FEE2E2,#FCA5A5);color:#DC2626}
+.incident-icon.supply{background:linear-gradient(135deg,#D1FAE5,#6EE7B7);color:#065F46}
+.incident-icon.valve{background:linear-gradient(135deg,#FEF3C7,#FCD34D);color:#92400E}
+.incident-icon.waste{background:linear-gradient(135deg,#FCE7F3,#F9A8D4);color:#BE185D}
+.incident-icon.contamination{background:linear-gradient(135deg,#EDE9FE,#C4B5FD);color:#5B21B6}
+.incident-icon.sewer{background:linear-gradient(135deg,#FEE2E2,#FCA5A5);color:#991B1B}
+.incident-icon.illegal{background:linear-gradient(135deg,#E5E7EB,#D1D5DB);color:#374151}
+
+/* ====================================================
+   REPORT FORM SECTION
+   ==================================================== */
+.report-section{background:var(--bg)}
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+.report-form-card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:36px;box-shadow:var(--shadow-md)}
+.form-group{margin-bottom:20px}
+.form-group label{display:block;font-size:.85rem;font-weight:600;color:var(--text-main);margin-bottom:7px}
+.form-group label .req{color:var(--danger);margin-left:3px}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:11px 14px;border:1.5px solid var(--gray-200);border-radius:var(--radius-sm);font-size:.875rem;color:var(--text-main);background:var(--bg);font-family:inherit;transition:border-color var(--tr),box-shadow var(--tr);resize:vertical}
+[data-theme="dark"] .form-group input,[data-theme="dark"] .form-group select,[data-theme="dark"] .form-group textarea{border-color:rgba(0,180,216,.2)}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--blue-light);box-shadow:0 0 0 3px rgba(0,180,216,.15)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.char-count{font-size:.73rem;color:var(--text-muted);text-align:right;margin-top:4px}
+.form-hint{font-size:.75rem;color:var(--text-muted);margin-top:5px;display:flex;align-items:center;gap:5px}
+/* Photo upload */
+.upload-area{border:2px dashed var(--blue-pale);border-radius:var(--radius-md);padding:28px;text-align:center;cursor:pointer;transition:all var(--tr);background:var(--bg2);position:relative}
+.upload-area:hover,.upload-area.drag-over{border-color:var(--blue-dark);background:var(--blue-ghost)}
+[data-theme="dark"] .upload-area:hover,[data-theme="dark"] .upload-area.drag-over{background:rgba(0,180,216,.1)}
+.upload-area input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-icon{font-size:2rem;color:var(--blue-light);margin-bottom:10px}
+.upload-placeholder p{font-size:.85rem;color:var(--text-muted)}
+.upload-placeholder small{color:var(--gray-400);font-size:.75rem}
+.upload-preview{display:none;position:relative}
+.upload-preview img{width:100%;max-height:220px;object-fit:cover;border-radius:10px}
+.remove-photo{position:absolute;top:8px;right:8px;width:30px;height:30px;background:rgba(239,68,68,.85);color:#fff;border:none;border-radius:50%;cursor:pointer;font-size:.8rem;display:flex;align-items:center;justify-content:center;transition:background var(--tr)}
+.remove-photo:hover{background:var(--danger)}
+/* Map picker */
+.map-picker-wrap{border-radius:var(--radius-md);overflow:hidden;border:1.5px solid var(--border)}
+#reportMapPicker{height:250px;width:100%}
+.map-coords{display:flex;gap:10px}
+.map-coords input{flex:1;font-size:.8rem}
+.gps-btn{display:flex;align-items:center;gap:6px;padding:9px 14px;background:linear-gradient(135deg,var(--success),#059669);color:#fff;border:none;border-radius:8px;font-size:.82rem;font-weight:600;cursor:pointer;transition:all var(--tr);white-space:nowrap}
+.gps-btn:hover{opacity:.9;transform:translateY(-1px)}
+/* Submit */
+.btn-submit{width:100%;padding:15px;border-radius:12px;background:linear-gradient(135deg,var(--blue-dark),var(--blue-light));color:#fff;border:none;font-size:1rem;font-weight:700;cursor:pointer;transition:all var(--tr);display:flex;align-items:center;justify-content:center;gap:10px;letter-spacing:.3px;margin-top:8px}
+.btn-submit:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,119,182,.4)}
+
+/* Info panel */
+.report-info-panel{position:sticky;top:calc(var(--nav-h) + 20px)}
+.info-card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius-md);padding:24px;margin-bottom:20px;box-shadow:var(--shadow-sm)}
+.info-card h4{font-size:.95rem;font-weight:700;color:var(--text-main);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.info-step{display:flex;gap:14px;margin-bottom:16px;align-items:flex-start}
+.info-step:last-child{margin-bottom:0}
+.step-num{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--blue-dark),var(--blue-light));color:#fff;font-size:.75rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.step-text strong{display:block;font-size:.82rem;font-weight:700;color:var(--text-main);margin-bottom:2px}
+.step-text p{font-size:.76rem;color:var(--text-muted);line-height:1.4}
+.alert-box{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);border-radius:10px;padding:14px;display:flex;gap:10px;align-items:flex-start}
+.alert-box i{color:var(--warning);margin-top:2px;font-size:.9rem}
+.alert-box p{font-size:.8rem;color:var(--text-muted);line-height:1.5}
+
+/* Password strength */
+.password-strength{margin-top:-12px;margin-bottom:16px}
+.strength-bar{height:4px;background:var(--gray-200);border-radius:2px;margin-bottom:4px;overflow:hidden}
+.strength-fill{height:100%;border-radius:2px;transition:all .4s}
+.strength-label{font-size:.72rem;font-weight:600}
+
+/* ====================================================
+   MAIN MAP SECTION
+   ==================================================== */
+.map-section{background:var(--bg)}
+.map-wrapper{position:relative;border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-xl);border:1px solid var(--border)}
+#mainMap{height:520px;width:100%}
+.map-controls{position:absolute;top:12px;left:12px;z-index:500;display:flex;flex-direction:column;gap:8px}
+.map-ctrl-btn{width:38px;height:38px;background:var(--card-bg);border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.85rem;color:var(--text-main);transition:all var(--tr);box-shadow:var(--shadow-sm)}
+.map-ctrl-btn:hover,.map-ctrl-btn.active{background:var(--blue-dark);color:#fff;border-color:var(--blue-dark)}
+.layer-panel{position:absolute;top:12px;right:12px;z-index:500;background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius-md);padding:12px;box-shadow:var(--shadow-md);min-width:170px}
+.layer-panel h5{font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.layer-option{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;cursor:pointer;transition:background var(--tr);font-size:.82rem;color:var(--text-main)}
+.layer-option:hover{background:var(--bg2)}
+.layer-option.active{background:var(--blue-ghost);color:var(--blue-dark);font-weight:600}
+[data-theme="dark"] .layer-option.active{background:rgba(0,180,216,.15)}
+.layer-option i{width:18px;text-align:center;font-size:.8rem}
+.map-legend{position:absolute;bottom:12px;left:12px;z-index:500;background:var(--card-bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;box-shadow:var(--shadow-sm)}
+.map-legend h6{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);margin-bottom:8px}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:.75rem;color:var(--text-main);margin-bottom:5px}
+.legend-dot{width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.6);flex-shrink:0}
+/* Leaflet popup */
+.popup-inner{min-width:200px;max-width:260px;font-family:'Inter',sans-serif}
+.popup-img{width:100%;height:120px;object-fit:cover;border-radius:8px 8px 0 0;margin-bottom:10px}
+.popup-code{font-size:.7rem;font-weight:700;color:var(--blue-dark);letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px}
+.popup-type{font-size:.9rem;font-weight:700;color:#1E293B;margin-bottom:4px}
+.popup-date{font-size:.75rem;color:#64748B;display:flex;align-items:center;gap:5px;margin-bottom:8px}
+.popup-badge{display:inline-block;padding:3px 8px;border-radius:99px;font-size:.7rem;font-weight:700;margin-bottom:8px}
+.popup-badge.Pendiente{background:#FEF3C7;color:#92400E}
+.popup-badge.En\ revisión{background:#DBEAFE;color:#1E40AF}
+.popup-badge.Resuelto{background:#D1FAE5;color:#065F46}
+.popup-view-btn{display:block;width:100%;padding:7px;background:var(--blue-dark);color:#fff;border:none;border-radius:7px;font-size:.78rem;font-weight:600;cursor:pointer;text-align:center;transition:background var(--tr)}
+.popup-view-btn:hover{background:var(--blue-light)}
+
+/* ====================================================
+   MY REPORTS
+   ==================================================== */
+.my-reports-section{background:var(--bg2)}
+.auth-required{text-align:center;padding:60px 24px;background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius-lg)}
+.auth-required i{font-size:3rem;color:var(--blue-pale);margin-bottom:16px}
+.auth-required h3{font-size:1.1rem;font-weight:700;color:var(--text-main);margin-bottom:8px}
+.auth-required p{color:var(--text-muted);font-size:.875rem;margin-bottom:20px}
+.reports-toolbar{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.search-input-wrap{position:relative;flex:1;min-width:200px}
+.search-input-wrap i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:.85rem}
+.search-input-wrap input{width:100%;padding:10px 14px 10px 36px;border:1.5px solid var(--gray-200);border-radius:9px;font-size:.875rem;color:var(--text-main);background:var(--bg);font-family:inherit;transition:border-color var(--tr)}
+[data-theme="dark"] .search-input-wrap input{border-color:rgba(0,180,216,.2)}
+.search-input-wrap input:focus{outline:none;border-color:var(--blue-light)}
+.filter-select{padding:10px 14px;border:1.5px solid var(--gray-200);border-radius:9px;font-size:.875rem;color:var(--text-main);background:var(--bg);font-family:inherit;cursor:pointer;transition:border-color var(--tr)}
+[data-theme="dark"] .filter-select{border-color:rgba(0,180,216,.2)}
+.filter-select:focus{outline:none;border-color:var(--blue-light)}
+.table-wrap{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-sm)}
+table{width:100%;border-collapse:collapse}
+thead{background:var(--bg2);border-bottom:2px solid var(--border)}
+th{padding:13px 16px;text-align:left;font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px}
+td{padding:13px 16px;border-bottom:1px solid var(--border);font-size:.875rem;color:var(--text-main);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg2)}
+.no-reports{text-align:center;padding:48px;color:var(--text-muted)}
+.no-reports i{font-size:2.5rem;color:var(--blue-pale);margin-bottom:12px}
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;font-size:.72rem;font-weight:700;letter-spacing:.3px}
+.badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+.badge-pendiente{background:#FEF3C7;color:#92400E}
+.badge-revision{background:#DBEAFE;color:#1E40AF}
+.badge-proceso{background:#FCE7F3;color:#9D174D}
+.badge-resuelto{background:#D1FAE5;color:#065F46}
+.badge-cerrado{background:#F3F4F6;color:#374151}
+[data-theme="dark"] .badge-pendiente{background:rgba(245,158,11,.15);color:#FCD34D}
+[data-theme="dark"] .badge-revision{background:rgba(59,130,246,.15);color:#93C5FD}
+[data-theme="dark"] .badge-resuelto{background:rgba(16,185,129,.15);color:#6EE7B7}
+[data-theme="dark"] .badge-cerrado{background:rgba(107,114,128,.15);color:#9CA3AF}
+.btn-sm{padding:6px 12px;border-radius:7px;font-size:.75rem;font-weight:600;cursor:pointer;border:none;display:inline-flex;align-items:center;gap:5px;transition:all var(--tr)}
+.btn-sm-view{background:#EFF6FF;color:#1D4ED8}
+.btn-sm-view:hover{background:#DBEAFE}
+.btn-sm-status{background:#F0FDF4;color:#065F46}
+.btn-sm-status:hover{background:#D1FAE5}
+.btn-sm-delete{background:#FEF2F2;color:#991B1B}
+.btn-sm-delete:hover{background:#FEE2E2}
+[data-theme="dark"] .btn-sm-view{background:rgba(59,130,246,.12);color:#93C5FD}
+[data-theme="dark"] .btn-sm-status{background:rgba(16,185,129,.12);color:#6EE7B7}
+[data-theme="dark"] .btn-sm-delete{background:rgba(239,68,68,.12);color:#FCA5A5}
+
+/* ====================================================
+   ADMIN PANEL
+   ==================================================== */
+.admin-section{background:var(--bg)}
+.admin-stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:32px}
+.admin-stat-card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius-md);padding:22px 20px;box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:16px;transition:transform var(--tr),box-shadow var(--tr)}
+.admin-stat-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md)}
+.stat-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0}
+.stat-icon.blue{background:linear-gradient(135deg,#BFDBFE,#93C5FD);color:#1D4ED8}
+.stat-icon.yellow{background:linear-gradient(135deg,#FEF3C7,#FCD34D);color:#92400E}
+.stat-icon.green{background:linear-gradient(135deg,#D1FAE5,#6EE7B7);color:#065F46}
+.stat-icon.red{background:linear-gradient(135deg,#FEE2E2,#FCA5A5);color:#991B1B}
+.stat-icon.purple{background:linear-gradient(135deg,#EDE9FE,#C4B5FD);color:#5B21B6}
+.stat-info span{font-size:.75rem;color:var(--text-muted);font-weight:500;display:block;margin-bottom:3px}
+.stat-info strong{font-size:1.6rem;font-weight:800;color:var(--text-main);font-family:'Space Grotesk',sans-serif;line-height:1}
+.admin-filters{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.admin-filters select,.admin-filters input{padding:9px 13px;border:1.5px solid var(--gray-200);border-radius:8px;font-size:.835rem;color:var(--text-main);background:var(--bg);font-family:inherit}
+[data-theme="dark"] .admin-filters select,[data-theme="dark"] .admin-filters input{border-color:rgba(0,180,216,.2)}
+/* Charts */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:32px}
+.chart-card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius-md);padding:24px;box-shadow:var(--shadow-sm)}
+.chart-card h4{font-size:.9rem;font-weight:700;color:var(--text-main);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+/* Admin manage users */
+.btn-add-admin{display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:9px;background:linear-gradient(135deg,var(--info),#4F46E5);color:#fff;border:none;font-size:.835rem;font-weight:600;cursor:pointer;transition:all var(--tr)}
+.btn-add-admin:hover{opacity:.9;transform:translateY(-1px)}
+
+/* ====================================================
+   ABOUT & CONTACT
+   ==================================================== */
+.about-section,.contact-section{background:var(--bg2)}
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+.about-text h2{font-family:'Space Grotesk',sans-serif;font-size:clamp(1.6rem,3vw,2.2rem);font-weight:700;color:var(--text-main);margin-bottom:16px;line-height:1.2}
+.about-text p{color:var(--text-muted);margin-bottom:16px;line-height:1.7}
+.about-features{display:flex;flex-direction:column;gap:14px}
+.about-feat{display:flex;align-items:flex-start;gap:14px}
+.about-feat-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;background:linear-gradient(135deg,var(--blue-ghost),var(--blue-pale));color:var(--blue-dark)}
+.about-feat-text strong{display:block;font-size:.875rem;font-weight:700;color:var(--text-main);margin-bottom:4px}
+.about-feat-text p{font-size:.8rem;color:var(--text-muted)}
+.about-visual{position:relative}
+.about-img-card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:32px;text-align:center;box-shadow:var(--shadow-lg)}
+.about-big-icon{font-size:5rem;color:var(--blue-light);margin-bottom:16px}
+.about-tag-wrap{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.about-tag{padding:6px 14px;border-radius:99px;background:var(--blue-ghost);color:var(--blue-dark);font-size:.75rem;font-weight:600}
+[data-theme="dark"] .about-tag{background:rgba(0,180,216,.15);color:var(--blue-pale)}
+/* Contact */
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.contact-form-wrap{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:36px;box-shadow:var(--shadow-md)}
+.contact-info-wrap{display:flex;flex-direction:column;gap:20px}
+.contact-info-card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius-md);padding:22px;box-shadow:var(--shadow-sm);display:flex;align-items:flex-start;gap:14px}
+.contact-info-icon{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,var(--blue-dark),var(--blue-light));color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.contact-info-text strong{display:block;font-size:.875rem;font-weight:700;color:var(--text-main);margin-bottom:3px}
+.contact-info-text p{font-size:.82rem;color:var(--text-muted)}
+.emergency-card{background:linear-gradient(135deg,#DC2626,#B91C1C);border-radius:var(--radius-md);padding:24px;color:#fff;text-align:center}
+.emergency-card i{font-size:2rem;margin-bottom:10px;display:block}
+.emergency-card h4{font-size:1rem;font-weight:700;margin-bottom:4px}
+.emergency-card .phone{font-size:1.8rem;font-weight:800;font-family:'Space Grotesk',sans-serif;letter-spacing:-1px;margin:8px 0}
+.emergency-card p{font-size:.8rem;opacity:.85}
+
+/* ====================================================
+   FOOTER
+   ==================================================== */
+.footer{background:#001F3F;color:rgba(255,255,255,.75);padding:60px 0 0}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;margin-bottom:48px}
+.footer-brand h3{color:#fff;font-family:'Space Grotesk',sans-serif;font-size:1.15rem;margin:12px 0 10px}
+.footer-brand p{font-size:.82rem;line-height:1.6;max-width:280px}
+.footer-links h4{color:#fff;font-size:.875rem;font-weight:700;margin-bottom:14px}
+.footer-links ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+.footer-links a{color:rgba(255,255,255,.65);font-size:.82rem;transition:color var(--tr)}
+.footer-links a:hover{color:var(--blue-pale)}
+.footer-emergency h4{color:#fff;font-size:.875rem;font-weight:700;margin-bottom:14px}
+.footer-emergency p{font-size:.82rem;line-height:1.6}
+.emergency-num{font-size:1.2rem;font-weight:700;color:#fff;margin-bottom:6px}
+.footer-bottom{border-top:1px solid rgba(255,255,255,.1);padding:20px 0;text-align:center;font-size:.78rem}
+.footer-bottom-inner{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+/* ====================================================
+   MODALS
+   ==================================================== */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;visibility:hidden;transition:all var(--tr)}
+.modal-overlay.open{opacity:1;visibility:visible}
+.modal{background:var(--card-bg);border-radius:var(--radius-lg);padding:40px;max-width:480px;width:100%;max-height:90vh;overflow-y:auto;position:relative;box-shadow:var(--shadow-xl);transform:translateY(16px) scale(.97);transition:transform var(--tr)}
+.modal-overlay.open .modal{transform:translateY(0) scale(1)}
+.modal-close{position:absolute;top:16px;right:16px;width:34px;height:34px;border-radius:50%;background:var(--bg2);border:1px solid var(--border);color:var(--text-muted);font-size:.85rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all var(--tr)}
+.modal-close:hover{background:var(--danger);color:#fff;border-color:var(--danger)}
+.modal-header{text-align:center;margin-bottom:28px}
+.modal-icon{width:60px;height:60px;border-radius:16px;background:linear-gradient(135deg,var(--blue-dark),var(--blue-light));color:#fff;font-size:1.4rem;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+.modal-header h2{font-size:1.3rem;font-weight:700;color:var(--text-main)}
+.modal-header p{color:var(--text-muted);font-size:.85rem;margin-top:6px}
+.modal-form .form-group{margin-bottom:18px}
+.modal-switch{text-align:center;font-size:.82rem;color:var(--text-muted);margin-top:16px}
+.modal-switch a{color:var(--blue-dark);font-weight:600}
+.form-error{font-size:.8rem;color:var(--danger);margin-top:8px;display:none;padding:8px 12px;background:rgba(239,68,68,.08);border-radius:7px;border:1px solid rgba(239,68,68,.2)}
+.form-error.visible{display:block}
+.btn-full{width:100%;padding:13px;border-radius:10px;background:linear-gradient(135deg,var(--blue-dark),var(--blue-light));color:#fff;border:none;font-size:.95rem;font-weight:700;cursor:pointer;transition:all var(--tr);display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-full:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,119,182,.4)}
+/* Success modal */
+.modal-success{text-align:center;max-width:400px}
+.success-anim{width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--success),#059669);color:#fff;font-size:2rem;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;animation:successPop .6s cubic-bezier(.17,.67,.44,1.37)}
+@keyframes successPop{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
+.success-code{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;margin:16px 0}
+.success-code span{font-size:.75rem;color:var(--text-muted);display:block;margin-bottom:4px}
+.success-code strong{font-family:'Space Grotesk',sans-serif;font-size:1.3rem;color:var(--blue-dark);font-weight:700}
+.success-hint{font-size:.8rem;color:var(--text-muted);margin-bottom:20px}
+/* Confirm modal */
+.modal-confirm{max-width:420px;text-align:center}
+.confirm-icon{width:70px;height:70px;border-radius:50%;background:rgba(245,158,11,.1);border:2px solid rgba(245,158,11,.3);color:var(--warning);font-size:1.8rem;display:flex;align-items:center;justify-content:center;margin:0 auto 18px}
+.confirm-btns{display:flex;gap:12px;margin-top:24px}
+.btn-confirm{flex:1;padding:12px;border-radius:10px;background:linear-gradient(135deg,var(--blue-dark),var(--blue-light));color:#fff;border:none;font-size:.9rem;font-weight:700;cursor:pointer;transition:all var(--tr)}
+.btn-confirm:hover{opacity:.9}
+.btn-cancel{flex:1;padding:12px;border-radius:10px;background:var(--bg2);color:var(--text-muted);border:1px solid var(--border);font-size:.9rem;font-weight:600;cursor:pointer;transition:all var(--tr)}
+.btn-cancel:hover{background:var(--bg3)}
+/* Duplicate warning modal */
+.modal-duplicate{max-width:440px}
+.dup-icon{width:70px;height:70px;border-radius:50%;background:rgba(239,68,68,.1);border:2px solid rgba(239,68,68,.3);color:var(--danger);font-size:1.8rem;display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+/* Detail modal */
+.modal-detail{max-width:600px}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.detail-item label{font-size:.75rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:4px}
+.detail-item span{font-size:.875rem;color:var(--text-main);font-weight:500}
+.detail-item.full{grid-column:1/-1}
+.detail-img img{width:100%;max-height:280px;object-fit:cover;border-radius:10px}
+/* New admin modal */
+.modal-admin{max-width:480px}
+
+/* ====================================================
+   TOAST
+   ==================================================== */
+.toast{position:fixed;bottom:24px;right:24px;padding:13px 20px;border-radius:12px;font-size:.875rem;font-weight:600;color:#fff;display:flex;align-items:center;gap:9px;box-shadow:0 8px 28px rgba(0,0,0,.2);z-index:9999;transform:translateY(80px);opacity:0;transition:all .35s cubic-bezier(.34,1.56,.64,1)}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{background:linear-gradient(135deg,#059669,#10B981)}
+.toast.error{background:linear-gradient(135deg,#DC2626,#EF4444)}
+.toast.info{background:linear-gradient(135deg,#0077B6,#00B4D8)}
+.toast.warning{background:linear-gradient(135deg,#D97706,#F59E0B)}
+
+/* ====================================================
+   RESPONSIVE
+   ==================================================== */
+@media(max-width:1024px){
+  .hero-inner{grid-template-columns:1fr;text-align:center;gap:40px}
+  .hero-visual{order:-1}
+  .water-globe{width:220px;height:220px}
+  .hero-cta{justify-content:center}
+  .hero-stats{justify-content:center}
+  .report-grid,.about-grid,.contact-grid{grid-template-columns:1fr}
+  .report-info-panel{position:static}
+  .footer-grid{grid-template-columns:1fr 1fr}
+  .charts-grid{grid-template-columns:1fr}
+}
+@media(max-width:768px){
+  section{padding:56px 0}
+  .nav-links{position:fixed;top:var(--nav-h);left:0;right:0;background:var(--card-bg);border-bottom:1px solid var(--border);flex-direction:column;padding:16px;gap:4px;transform:translateY(-110%);opacity:0;transition:all .3s;z-index:999;box-shadow:var(--shadow-lg)}
+  .nav-links.open{transform:translateY(0);opacity:1}
+  .hamburger{display:flex}
+  .hero-stats{flex-direction:column;gap:16px;align-items:center}
+  .stat-divider{display:none}
+  .form-row{grid-template-columns:1fr}
+  .detail-grid{grid-template-columns:1fr}
+  .admin-stats-grid{grid-template-columns:1fr 1fr}
+  .footer-grid{grid-template-columns:1fr}
+  .modal{padding:28px 20px}
+}
+@media(max-width:480px){
+  .incidents-grid{grid-template-columns:repeat(2,1fr)}
+  .hero-badge{font-size:.7rem;padding:6px 14px}
+  .admin-stats-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== NAVBAR ===================== -->
+<nav class="navbar" id="navbar">
+  <div class="nav-container">
+    <a href="#inicio" class="nav-brand" aria-label="AquaReport Chitré - Inicio">
+      <div class="brand-icon"><i class="fas fa-water"></i></div>
+      <div class="brand-text">
+        <span class="brand-main">AquaReport</span>
+        <span class="brand-sub">Chitré</span>
+      </div>
+    </a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#inicio"      class="nav-link active" data-section="inicio"><i class="fas fa-home"></i> Inicio</a></li>
+      <li><a href="#reportar"    class="nav-link" data-section="reportar"><i class="fas fa-exclamation-triangle"></i> Reportar</a></li>
+      <li><a href="#mapa"        class="nav-link" data-section="mapa"><i class="fas fa-map-marked-alt"></i> Mapa</a></li>
+      <li><a href="#mis-reportes" class="nav-link" data-section="mis-reportes"><i class="fas fa-list-alt"></i> Mis Reportes</a></li>
+      <li><a href="#acerca"      class="nav-link" data-section="acerca"><i class="fas fa-info-circle"></i> Acerca</a></li>
+      <li><a href="#contacto"    class="nav-link" data-section="contacto"><i class="fas fa-envelope"></i> Contacto</a></li>
+      <li id="adminNavItem" style="display:none"><a href="#admin" class="nav-link" data-section="admin"><i class="fas fa-shield-alt"></i> Admin</a></li>
+    </ul>
+    <div class="nav-actions">
+      <!-- Notifications -->
+      <div style="position:relative" id="notifWrap">
+        <button class="notif-bell" id="notifBtn" aria-label="Notificaciones">
+          <i class="fas fa-bell"></i>
+          <span class="notif-count" id="notifCount" style="display:none">0</span>
+        </button>
+        <div class="notif-panel" id="notifPanel">
+          <div class="notif-header">
+            <span>Notificaciones</span>
+            <button onclick="clearNotifs()" style="background:none;border:none;font-size:.75rem;color:var(--blue-dark);cursor:pointer;font-weight:600">Limpiar</button>
+          </div>
+          <div class="notif-list" id="notifList"><div class="notif-empty"><i class="fas fa-bell-slash" style="font-size:1.5rem;margin-bottom:8px;display:block;color:var(--gray-400)"></i>Sin notificaciones</div></div>
+        </div>
+      </div>
+      <!-- Theme toggle -->
+      <button class="btn-theme" id="themeToggle" aria-label="Cambiar tema">
+        <i class="fas fa-moon" id="themeIcon"></i>
+      </button>
+      <!-- Auth -->
+      <div id="guestActions">
+        <button class="btn-login" onclick="openModal('loginModal')">
+          <i class="fas fa-sign-in-alt"></i> Iniciar Sesión
+        </button>
+      </div>
+      <div id="userActions" style="display:none" class="user-menu">
+        <div class="user-avatar" id="userAvatar" tabindex="0" aria-label="Menú de usuario">
+          <i class="fas fa-user-circle"></i>
+        </div>
+        <div class="user-dropdown" id="userDropdown">
+          <span id="welcomeMsg" class="welcome-text"></span>
+          <a href="#mis-reportes" onclick="closeDropdown()"><i class="fas fa-list"></i> Mis Reportes</a>
+          <a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a>
+        </div>
+      </div>
+      <button class="hamburger" id="hamburger" aria-label="Menú" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ===================== HERO ===================== -->
+<section class="hero" id="inicio">
+  <div class="hero-particles" id="heroParticles"></div>
+  <div class="hero-inner">
+    <div class="hero-content">
+      <div class="hero-badge"><i class="fas fa-shield-alt"></i> Sistema Oficial Ciudadano · Chitré, Herrera</div>
+      <h1 class="hero-title">AquaReport<span class="accent">Chitré</span></h1>
+      <p class="hero-subtitle">Plataforma ciudadana para reportar fugas de agua, tuberías dañadas y problemas del recurso hídrico en el distrito de Chitré.</p>
+      <div class="hero-cta">
+        <button class="btn-primary" onclick="requireLogin('reportar')"><i class="fas fa-plus-circle"></i> Realizar Reporte</button>
+        <a href="#mapa" class="btn-outline"><i class="fas fa-map"></i> Ver Mapa en Vivo</a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-item"><span class="stat-num" id="statTotal">0</span><span class="stat-label">Reportes Totales</span></div>
+        <div class="stat-divider"></div>
+        <div class="stat-item"><span class="stat-num" id="statPending">0</span><span class="stat-label">Pendientes</span></div>
+        <div class="stat-divider"></div>
+        <div class="stat-item"><span class="stat-num" id="statResolved">0</span><span class="stat-label">Resueltos</span></div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="water-globe">
+        <div class="globe-inner">
+          <i class="fas fa-tint globe-icon"></i>
+          <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+        </div>
+        <div class="wave-container">
+          <svg class="wave" viewBox="0 0 400 100" preserveAspectRatio="none">
+            <path d="M0,50 C50,20 100,80 150,50 C200,20 250,80 300,50 C350,20 400,80 400,50 L400,100 L0,100 Z" fill="#00B4D8" opacity="0.4"/>
+            <path d="M0,60 C60,30 120,90 180,60 C240,30 300,90 400,60 L400,100 L0,100 Z" fill="#0077B6" opacity="0.6"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== INCIDENT TYPES ===================== -->
+<section class="incident-types">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag"><i class="fas fa-exclamation-circle"></i> Tipos de Incidencias</div>
+      <h2>¿Qué deseas reportar?</h2>
+      <p>Selecciona el tipo de problema que afecta el servicio de agua en tu comunidad</p>
+    </div>
+    <div class="incidents-grid">
+      <div class="incident-card" onclick="selectIncident('Fuga de agua')">
+        <div class="incident-icon leak"><i class="fas fa-tint-slash"></i></div>
+        <h3>Fuga de Agua</h3>
+        <p>Pérdida de agua potable en tuberías o conexiones domiciliarias</p>
+      </div>
+      <div class="incident-card" onclick="selectIncident('Tubería rota')">
+        <div class="incident-icon pipe"><i class="fas fa-wrench"></i></div>
+        <h3>Tubería Rota</h3>
+        <p>Daños físicos en tuberías que causan pérdidas significativas</p>
+      </div>
+      <div class="incident-card" onclick="selectIncident('Falta de suministro')">
+        <div class="incident-icon supply"><i class="fas fa-faucet"></i></div>
+        <h3>Falta de Suministro</h3>
+        <p>Interrupción del servicio de agua en tu sector o comunidad</p>
+      </div>
+      <div class="incident-card" onclick="selectIncident('Válvula dañada')">
+        <div class="incident-icon valve"><i class="fas fa-cog"></i></div>
+        <h3>Válvula Dañada</h3>
+        <p>Daños o mal funcionamiento en válvulas de control de agua</p>
+      </div>
+      <div class="incident-card" onclick="selectIncident('Desperdicio de agua')">
+        <div class="incident-icon waste"><i class="fas fa-exclamation-triangle"></i></div>
+        <h3>Desperdicio de Agua</h3>
+        <p>Uso inadecuado o desperdicio del recurso hídrico en espacios públicos</p>
+      </div>
+      <div class="incident-card" onclick="selectIncident('Contaminación del agua')">
+        <div class="incident-icon contamination"><i class="fas fa-skull-crossbones"></i></div>
+        <h3>Contaminación</h3>
+        <p>Agua con olores, colores extraños o presencia de sustancias tóxicas</p>
+      </div>
+      <div class="incident-card" onclick="selectIncident('Alcantarillado')">
+        <div class="incident-icon sewer"><i class="fas fa-toilet"></i></div>
+        <h3>Alcantarillado</h3>
+        <p>Daños o desbordamientos en el sistema de alcantarillado</p>
+      </div>
+      <div class="incident-card" onclick="selectIncident('Conexión ilegal')">
+        <div class="incident-icon illegal"><i class="fas fa-ban"></i></div>
+        <h3>Conexión Ilegal</h3>
+        <p>Tomas clandestinas o conexiones sin autorización al sistema</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== REPORT FORM ===================== -->
+<section class="report-section" id="reportar">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag"><i class="fas fa-file-alt"></i> Nuevo Reporte</div>
+      <h2>Reportar Incidencia</h2>
+      <p>Completa el formulario con los datos del problema. Tu reporte ayuda a mejorar el servicio.</p>
+    </div>
+    <div class="report-grid">
+      <div class="report-form-card">
+        <form id="reportForm" novalidate>
+          <div class="form-group">
+            <label for="reporterName">Tu Nombre <span class="req">*</span></label>
+            <input type="text" id="reporterName" placeholder="Nombre del ciudadano" readonly />
+          </div>
+          <div class="form-group">
+            <label for="incidentType">Tipo de Incidencia <span class="req">*</span></label>
+            <select id="incidentType" required>
+              <option value="">— Selecciona el tipo —</option>
+              <option>Fuga de agua</option>
+              <option>Tubería rota</option>
+              <option>Falta de suministro</option>
+              <option>Válvula dañada</option>
+              <option>Desperdicio de agua</option>
+              <option>Contaminación del agua</option>
+              <option>Alcantarillado</option>
+              <option>Conexión ilegal</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="reportDescription">Descripción Detallada <span class="req">*</span></label>
+            <textarea id="reportDescription" rows="4" placeholder="Describe el problema con el mayor detalle posible..." maxlength="500" required></textarea>
+            <div class="char-count" id="descCharCount">0 / 500</div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="reportDate">Fecha del Incidente <span class="req">*</span></label>
+              <input type="date" id="reportDate" required />
+            </div>
+            <div class="form-group">
+              <label for="reportTime">Hora Aproximada</label>
+              <input type="time" id="reportTime" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="reportLocation">Dirección o Referencia</label>
+            <input type="text" id="reportLocation" placeholder="Ej: Calle 3ra, frente al parque central" />
+            <div class="form-hint"><i class="fas fa-info-circle"></i> Ingresa una referencia adicional para facilitar la localización</div>
+          </div>
+          <!-- Map picker -->
+          <div class="form-group">
+            <label>Ubicación en Mapa <span class="req">*</span></label>
+            <div class="map-picker-wrap">
+              <div id="reportMapPicker"></div>
+            </div>
+            <div class="form-hint" style="margin-top:8px"><i class="fas fa-hand-pointer"></i> Haz clic en el mapa para marcar la ubicación exacta</div>
+            <div class="map-coords" style="margin-top:8px">
+              <input type="text" id="reportLat" placeholder="Latitud" readonly />
+              <input type="text" id="reportLng" placeholder="Longitud" readonly />
+              <button type="button" class="gps-btn" onclick="getGPS()">
+                <i class="fas fa-crosshairs"></i> GPS
+              </button>
+            </div>
+          </div>
+          <!-- Photo upload -->
+          <div class="form-group">
+            <label>Fotografía del Problema <span class="req">*</span></label>
+            <div class="upload-area" id="uploadArea" tabindex="0" role="button" aria-label="Cargar fotografía">
+              <input type="file" id="reportPhoto" accept="image/jpeg,image/png,image/jpg" />
+              <div class="upload-placeholder" id="uploadPlaceholder">
+                <div class="upload-icon"><i class="fas fa-camera"></i></div>
+                <p><strong>Haz clic o arrastra</strong> una imagen aquí</p>
+                <small>JPG, JPEG o PNG · Máx. 5MB</small>
+              </div>
+              <div class="upload-preview" id="uploadPreview">
+                <img id="previewImg" src="" alt="Vista previa" />
+                <button type="button" class="remove-photo" onclick="removePhoto(event)" aria-label="Eliminar foto">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="btn-submit">
+            <i class="fas fa-paper-plane"></i> Enviar Reporte
+          </button>
+        </form>
+      </div>
+      <!-- Info panel -->
+      <div class="report-info-panel">
+        <div class="info-card">
+          <h4><i class="fas fa-info-circle" style="color:var(--blue-light)"></i> ¿Cómo reportar?</h4>
+          <div class="info-step">
+            <div class="step-num">1</div>
+            <div class="step-text"><strong>Selecciona el tipo</strong><p>Elige la categoría que mejor describa el problema del agua.</p></div>
+          </div>
+          <div class="info-step">
+            <div class="step-num">2</div>
+            <div class="step-text"><strong>Describe el problema</strong><p>Proporciona detalles relevantes: gravedad, duración, afectados.</p></div>
+          </div>
+          <div class="info-step">
+            <div class="step-num">3</div>
+            <div class="step-text"><strong>Marca la ubicación</strong><p>Usa el GPS o haz clic en el mapa para indicar el lugar exacto.</p></div>
+          </div>
+          <div class="info-step">
+            <div class="step-num">4</div>
+            <div class="step-text"><strong>Adjunta una foto</strong><p>La fotografía ayuda a los técnicos a entender mejor el problema.</p></div>
+          </div>
+          <div class="info-step">
+            <div class="step-num">5</div>
+            <div class="step-text"><strong>Envía y da seguimiento</strong><p>Recibirás un código único para monitorear el estado de tu reporte.</p></div>
+          </div>
+        </div>
+        <div class="alert-box">
+          <i class="fas fa-exclamation-triangle"></i>
+          <p><strong>Aviso importante:</strong> Los reportes falsos o de broma afectan el funcionamiento del sistema y pueden resultar en sanciones. Por favor reporta únicamente situaciones reales.</p>
+        </div>
+        <div class="info-card" style="margin-top:20px">
+          <h4><i class="fas fa-clock" style="color:var(--warning)"></i> Tiempos de Respuesta</h4>
+          <div class="info-step">
+            <div class="step-num" style="background:linear-gradient(135deg,var(--danger),#DC2626)">!</div>
+            <div class="step-text"><strong>Emergencias (0-4h)</strong><p>Tuberías rotas, fugas masivas, contaminación.</p></div>
+          </div>
+          <div class="info-step">
+            <div class="step-num" style="background:linear-gradient(135deg,var(--warning),#D97706)">~</div>
+            <div class="step-text"><strong>Alta prioridad (4-24h)</strong><p>Falta de suministro, válvulas dañadas.</p></div>
+          </div>
+          <div class="info-step" style="margin-bottom:0">
+            <div class="step-num" style="background:linear-gradient(135deg,var(--success),#059669)">+</div>
+            <div class="step-text"><strong>Normal (1-5 días)</strong><p>Fugas menores, desperdicios, conexiones ilegales.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== MAIN MAP ===================== -->
+<section class="map-section" id="mapa">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag"><i class="fas fa-map-marked-alt"></i> Mapa en Tiempo Real</div>
+      <h2>Incidencias Activas en Chitré</h2>
+      <p>Visualiza todos los reportes ciudadanos en el mapa interactivo. Haz clic en un marcador para ver los detalles.</p>
+    </div>
+    <div class="map-wrapper">
+      <div id="mainMap"></div>
+      <!-- Layer control -->
+      <div class="layer-panel" id="layerPanel">
+        <h5>Capas del Mapa</h5>
+        <div class="layer-option active" data-layer="standard" onclick="switchLayer('standard',this)"><i class="fas fa-map"></i> Estándar</div>
+        <div class="layer-option" data-layer="satellite" onclick="switchLayer('satellite',this)"><i class="fas fa-satellite"></i> Satélite</div>
+        <div class="layer-option" data-layer="terrain" onclick="switchLayer('terrain',this)"><i class="fas fa-mountain"></i> Terreno</div>
+        <div class="layer-option" data-layer="topo" onclick="switchLayer('topo',this)"><i class="fas fa-layer-group"></i> Topográfico</div>
+        <div class="layer-option" data-layer="humanitarian" onclick="switchLayer('humanitarian',this)"><i class="fas fa-globe-americas"></i> Humanitario</div>
+      </div>
+      <!-- Legend -->
+      <div class="map-legend">
+        <h6>Leyenda</h6>
+        <div class="legend-item"><div class="legend-dot" style="background:#EF4444"></div> Pendiente</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#3B82F6"></div> En revisión</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#F59E0B"></div> En proceso</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#10B981"></div> Resuelto</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#6B7280"></div> Cerrado</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== MY REPORTS ===================== -->
+<section class="my-reports-section" id="mis-reportes">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag"><i class="fas fa-list-alt"></i> Historial</div>
+      <h2>Mis Reportes</h2>
+      <p>Consulta el estado de todos tus reportes enviados y da seguimiento a cada incidencia.</p>
+    </div>
+    <div id="myReportsAuth" class="auth-required">
+      <i class="fas fa-lock"></i>
+      <h3>Acceso restringido</h3>
+      <p>Debes iniciar sesión para ver tus reportes</p>
+      <button class="btn-primary" onclick="openModal('loginModal')"><i class="fas fa-sign-in-alt"></i> Iniciar Sesión</button>
+    </div>
+    <div id="myReportsContent" style="display:none">
+      <div class="reports-toolbar">
+        <div class="search-input-wrap">
+          <i class="fas fa-search"></i>
+          <input type="text" id="searchReports" placeholder="Buscar por código o tipo..." />
+        </div>
+        <select class="filter-select" id="filterStatus">
+          <option value="">Todos los estados</option>
+          <option>Pendiente</option>
+          <option>En revisión</option>
+          <option>En proceso</option>
+          <option>Resuelto</option>
+          <option>Cerrado</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Tipo de Incidencia</th>
+              <th>Fecha</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="reportsTableBody"></tbody>
+        </table>
+        <div class="no-reports" id="noReports" style="display:none">
+          <i class="fas fa-inbox"></i>
+          <p>No tienes reportes aún.<br><small>¡Ayuda a tu comunidad reportando problemas!</small></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ADMIN PANEL ===================== -->
+<section class="admin-section" id="admin" style="display:none">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag"><i class="fas fa-shield-alt"></i> Panel de Control</div>
+      <h2>Panel Administrativo</h2>
+      <p>Gestiona todos los reportes ciudadanos, actualiza estados y monitorea las estadísticas del sistema.</p>
+    </div>
+    <!-- Stats -->
+    <div class="admin-stats-grid">
+      <div class="admin-stat-card">
+        <div class="stat-icon blue"><i class="fas fa-clipboard-list"></i></div>
+        <div class="stat-info"><span>Total Reportes</span><strong id="adminTotal">0</strong></div>
+      </div>
+      <div class="admin-stat-card">
+        <div class="stat-icon yellow"><i class="fas fa-hourglass-half"></i></div>
+        <div class="stat-info"><span>Pendientes</span><strong id="adminPending">0</strong></div>
+      </div>
+      <div class="admin-stat-card">
+        <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+        <div class="stat-info"><span>Resueltos</span><strong id="adminResolved">0</strong></div>
+      </div>
+      <div class="admin-stat-card">
+        <div class="stat-icon red"><i class="fas fa-tint-slash"></i></div>
+        <div class="stat-info"><span>Fugas de Agua</span><strong id="adminLeaks">0</strong></div>
+      </div>
+      <div class="admin-stat-card">
+        <div class="stat-icon purple"><i class="fas fa-skull-crossbones"></i></div>
+        <div class="stat-info"><span>Contaminación</span><strong id="adminContamination">0</strong></div>
+      </div>
+    </div>
+    <!-- Filters & Table -->
+    <div class="admin-filters">
+      <div class="search-input-wrap" style="flex:1;min-width:200px">
+        <i class="fas fa-search"></i>
+        <input type="text" id="adminSearch" placeholder="Buscar por código, usuario o tipo..." />
+      </div>
+      <select id="adminFilterStatus" class="filter-select">
+        <option value="">Todos los estados</option>
+        <option>Pendiente</option>
+        <option>En revisión</option>
+        <option>En proceso</option>
+        <option>Resuelto</option>
+        <option>Cerrado</option>
+      </select>
+      <select id="adminFilterType" class="filter-select">
+        <option value="">Todos los tipos</option>
+        <option>Fuga de agua</option>
+        <option>Tubería rota</option>
+        <option>Falta de suministro</option>
+        <option>Válvula dañada</option>
+        <option>Desperdicio de agua</option>
+        <option>Contaminación del agua</option>
+        <option>Alcantarillado</option>
+        <option>Conexión ilegal</option>
+      </select>
+      <input type="date" id="adminFilterDate" style="padding:9px 13px;border:1.5px solid var(--gray-200);border-radius:8px;font-size:.835rem;color:var(--text-main);background:var(--bg);font-family:inherit" />
+      <button class="btn-add-admin" onclick="openModal('newAdminModal')" id="superAdminBtn" style="display:none">
+        <i class="fas fa-user-plus"></i> Nuevo Admin
+      </button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Ciudadano</th>
+            <th>Tipo</th>
+            <th>Fecha</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="adminTableBody"></tbody>
+      </table>
+    </div>
+    <!-- Charts -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h4><i class="fas fa-chart-pie" style="color:var(--blue-light)"></i> Reportes por Tipo</h4>
+        <canvas id="chartType"></canvas>
+      </div>
+      <div class="chart-card">
+        <h4><i class="fas fa-chart-bar" style="color:var(--success)"></i> Reportes por Estado</h4>
+        <canvas id="chartStatus"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ABOUT ===================== -->
+<section class="about-section" id="acerca">
+  <div class="container">
+    <div class="about-grid">
+      <div class="about-text">
+        <div class="section-tag"><i class="fas fa-info-circle"></i> Sobre Nosotros</div>
+        <h2>Tecnología al servicio del agua y la ciudadanía</h2>
+        <p>AquaReport Chitré es una plataforma digital gubernamental diseñada para facilitar la comunicación entre los ciudadanos del distrito de Chitré y las autoridades del sistema hídrico.</p>
+        <p>Mediante geolocalización avanzada, mapas interactivos y un sistema inteligente de gestión de reportes, contribuimos a una distribución más eficiente y sostenible del recurso hídrico en Herrera, Panamá.</p>
+        <div class="about-features">
+          <div class="about-feat">
+            <div class="about-feat-icon"><i class="fas fa-map-pin"></i></div>
+            <div class="about-feat-text"><strong>Geolocalización Precisa</strong><p>Ubicación automática por GPS con posibilidad de ajuste manual en el mapa.</p></div>
+          </div>
+          <div class="about-feat">
+            <div class="about-feat-icon"><i class="fas fa-bolt"></i></div>
+            <div class="about-feat-text"><strong>Respuesta Rápida</strong><p>Los reportes llegan instantáneamente a las autoridades competentes.</p></div>
+          </div>
+          <div class="about-feat">
+            <div class="about-feat-icon"><i class="fas fa-shield-alt"></i></div>
+            <div class="about-feat-text"><strong>Sistema Seguro</strong><p>Autenticación robusta y protección de datos personales de los ciudadanos.</p></div>
+          </div>
+          <div class="about-feat">
+            <div class="about-feat-icon"><i class="fas fa-chart-line"></i></div>
+            <div class="about-feat-text"><strong>Estadísticas en Tiempo Real</strong><p>Dashboard completo para monitorear incidencias y medir la eficiencia del servicio.</p></div>
+          </div>
+        </div>
+      </div>
+      <div class="about-visual">
+        <div class="about-img-card">
+          <div class="about-big-icon"><i class="fas fa-water"></i></div>
+          <h3 style="font-family:'Space Grotesk',sans-serif;font-size:1.3rem;margin-bottom:8px;color:var(--text-main)">Chitré, Herrera</h3>
+          <p style="color:var(--text-muted);font-size:.875rem;margin-bottom:20px">Sistema de Gestión Hídrica Ciudadana · 2026</p>
+          <div class="about-tag-wrap">
+            <span class="about-tag">React.js</span>
+            <span class="about-tag">Leaflet</span>
+            <span class="about-tag">Node.js</span>
+            <span class="about-tag">MongoDB</span>
+            <span class="about-tag">GPS</span>
+            <span class="about-tag">WebSockets</span>
+            <span class="about-tag">Cloudinary</span>
+            <span class="about-tag">JWT</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== CONTACT ===================== -->
+<section class="contact-section" id="contacto">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag"><i class="fas fa-envelope"></i> Contáctanos</div>
+      <h2>¿Tienes alguna consulta?</h2>
+      <p>Comunícate con nuestro equipo técnico o las autoridades del sistema hídrico de Chitré.</p>
+    </div>
+    <div class="contact-grid">
+      <div class="contact-form-wrap">
+        <h3 style="font-size:1.1rem;font-weight:700;color:var(--text-main);margin-bottom:24px">Envíanos un mensaje</h3>
+        <form id="contactForm" novalidate>
+          <div class="form-group">
+            <label>Nombre Completo</label>
+            <input type="text" id="contactName" placeholder="Tu nombre completo" required />
+          </div>
+          <div class="form-group">
+            <label>Correo Electrónico</label>
+            <input type="email" id="contactEmail" placeholder="tucorreo@ejemplo.com" required />
+          </div>
+          <div class="form-group">
+            <label>Asunto</label>
+            <select id="contactSubject">
+              <option>Consulta general</option>
+              <option>Problema técnico</option>
+              <option>Emergencia hídrica</option>
+              <option>Sugerencia</option>
+              <option>Otro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Mensaje</label>
+            <textarea rows="5" id="contactMessage" placeholder="Escribe tu mensaje aquí..." required></textarea>
+          </div>
+          <button type="submit" class="btn-full"><i class="fas fa-paper-plane"></i> Enviar Mensaje</button>
+        </form>
+      </div>
+      <div class="contact-info-wrap">
+        <div class="contact-info-card">
+          <div class="contact-info-icon"><i class="fas fa-map-marker-alt"></i></div>
+          <div class="contact-info-text"><strong>Dirección</strong><p>Alcaldía de Chitré, Calle Manuel María Tejada Roca, Chitré, Herrera, Panamá</p></div>
+        </div>
+        <div class="contact-info-card">
+          <div class="contact-info-icon"><i class="fas fa-phone-alt"></i></div>
+          <div class="contact-info-text"><strong>Teléfono Principal</strong><p>(507) 996-0000<br><small>Lun–Vie · 8:00am – 4:00pm</small></p></div>
+        </div>
+        <div class="contact-info-card">
+          <div class="contact-info-icon"><i class="fas fa-envelope"></i></div>
+          <div class="contact-info-text"><strong>Correo Electrónico</strong><p>info@aquareport-chitre.gob.pa</p></div>
+        </div>
+        <div class="emergency-card">
+          <i class="fas fa-phone-volume"></i>
+          <h4>Línea de Emergencias Hídricas</h4>
+          <div class="phone">(507) 996-9999</div>
+          <p>Disponible 24/7 para emergencias críticas</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FOOTER ===================== -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div class="brand-icon"><i class="fas fa-water"></i></div>
+        <h3>AquaReport Chitré</h3>
+        <p>Sistema ciudadano para el reporte y gestión de incidencias del recurso hídrico en el distrito de Chitré, Herrera, Panamá.</p>
+      </div>
+      <div class="footer-links">
+        <h4>Navegación</h4>
+        <ul>
+          <li><a href="#inicio">Inicio</a></li>
+          <li><a href="#reportar">Reportar Incidencia</a></li>
+          <li><a href="#mapa">Mapa de Reportes</a></li>
+          <li><a href="#mis-reportes">Mis Reportes</a></li>
+        </ul>
+      </div>
+      <div class="footer-links">
+        <h4>Información</h4>
+        <ul>
+          <li><a href="#acerca">Acerca de</a></li>
+          <li><a href="#contacto">Contacto</a></li>
+          <li><a href="#" onclick="openModal('loginModal')">Iniciar Sesión</a></li>
+          <li><a href="#" onclick="openModal('registerModal')">Registrarse</a></li>
+        </ul>
+      </div>
+      <div class="footer-emergency">
+        <h4>Emergencias</h4>
+        <p class="emergency-num"><i class="fas fa-phone-alt"></i> (507) 996-9999</p>
+        <p>Disponible 24/7<br>para emergencias hídricas</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-bottom-inner">
+        <p>© 2026 AquaReport Chitré · Desarrollado para la ciudadanía de Chitré, Herrera, Panamá.</p>
+        <p>Admin: <strong style="color:var(--blue-pale)">admin@aquareport.com</strong> / <strong style="color:var(--blue-pale)">Admin123</strong></p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- ===================== MODALS ===================== -->
+
+<!-- Login -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('loginModal')"><i class="fas fa-times"></i></button>
+    <div class="modal-header">
+      <div class="modal-icon"><i class="fas fa-sign-in-alt"></i></div>
+      <h2>Iniciar Sesión</h2>
+      <p>Accede a tu cuenta para reportar incidencias</p>
+    </div>
+    <form id="loginForm" novalidate>
+      <div class="form-group">
+        <label for="loginEmail">Correo Electrónico</label>
+        <input type="email" id="loginEmail" placeholder="tucorreo@ejemplo.com" required autocomplete="email" />
+      </div>
+      <div class="form-group" style="position:relative">
+        <label for="loginPassword">Contraseña</label>
+        <input type="password" id="loginPassword" placeholder="Tu contraseña" required autocomplete="current-password" style="padding-right:44px" />
+        <button type="button" onclick="togglePw('loginPassword',this)" style="position:absolute;right:12px;bottom:11px;background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:.85rem"><i class="fas fa-eye"></i></button>
+      </div>
+      <div id="loginError" class="form-error"></div>
+      <button type="submit" class="btn-full"><i class="fas fa-sign-in-alt"></i> Iniciar Sesión</button>
+      <p class="modal-switch">¿No tienes cuenta? <a href="#" onclick="switchModal('loginModal','registerModal')">Regístrate aquí</a></p>
+    </form>
+  </div>
+</div>
+
+<!-- Register -->
+<div class="modal-overlay" id="registerModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('registerModal')"><i class="fas fa-times"></i></button>
+    <div class="modal-header">
+      <div class="modal-icon"><i class="fas fa-user-plus"></i></div>
+      <h2>Crear Cuenta</h2>
+      <p>Únete a la comunidad de AquaReport Chitré</p>
+    </div>
+    <form id="registerForm" novalidate>
+      <div class="form-group">
+        <label for="regName">Nombre Completo</label>
+        <input type="text" id="regName" placeholder="Tu nombre completo" required autocomplete="name" />
+      </div>
+      <div class="form-group">
+        <label for="regEmail">Correo Electrónico</label>
+        <input type="email" id="regEmail" placeholder="tucorreo@ejemplo.com" required autocomplete="email" />
+      </div>
+      <div class="form-group" style="position:relative">
+        <label for="regPassword">Contraseña</label>
+        <input type="password" id="regPassword" placeholder="Mínimo 8 caracteres" required autocomplete="new-password" style="padding-right:44px" />
+        <button type="button" onclick="togglePw('regPassword',this)" style="position:absolute;right:12px;bottom:11px;background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:.85rem"><i class="fas fa-eye"></i></button>
+      </div>
+      <div class="password-strength" id="pwStrength">
+        <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+        <span class="strength-label" id="strengthLabel"></span>
+      </div>
+      <div class="form-group" style="position:relative">
+        <label for="regConfirm">Confirmar Contraseña</label>
+        <input type="password" id="regConfirm" placeholder="Repite tu contraseña" required autocomplete="new-password" style="padding-right:44px" />
+        <button type="button" onclick="togglePw('regConfirm',this)" style="position:absolute;right:12px;bottom:11px;background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:.85rem"><i class="fas fa-eye"></i></button>
+      </div>
+      <div id="registerError" class="form-error"></div>
+      <button type="submit" class="btn-full"><i class="fas fa-user-plus"></i> Crear Cuenta</button>
+      <p class="modal-switch">¿Ya tienes cuenta? <a href="#" onclick="switchModal('registerModal','loginModal')">Inicia sesión</a></p>
+    </form>
+  </div>
+</div>
+
+<!-- Confirm Report -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal modal-confirm">
+    <div class="confirm-icon"><i class="fas fa-exclamation-triangle"></i></div>
+    <h2 style="font-size:1.2rem;font-weight:700;color:var(--text-main);margin-bottom:10px">¿Confirmar envío del reporte?</h2>
+    <p style="color:var(--text-muted);font-size:.875rem;line-height:1.6">La información enviada será revisada por las <strong>autoridades competentes</strong> del sistema hídrico de Chitré. Los reportes falsos o realizados como broma <strong>afectan el funcionamiento del sistema</strong> y pueden ser sancionados según la normativa vigente.</p>
+    <div class="confirm-btns">
+      <button class="btn-cancel" onclick="closeModal('confirmModal')"><i class="fas fa-times"></i> Cancelar</button>
+      <button class="btn-confirm" onclick="submitConfirmedReport()"><i class="fas fa-paper-plane"></i> Confirmar Reporte</button>
+    </div>
+  </div>
+</div>
+
+<!-- Duplicate Warning -->
+<div class="modal-overlay" id="duplicateModal">
+  <div class="modal modal-duplicate">
+    <button class="modal-close" onclick="closeModal('duplicateModal')"><i class="fas fa-times"></i></button>
+    <div style="text-align:center;margin-bottom:20px">
+      <div class="dup-icon"><i class="fas fa-exclamation-circle"></i></div>
+      <h2 style="font-size:1.2rem;font-weight:700;color:var(--text-main);margin-bottom:8px">Reporte Duplicado Detectado</h2>
+      <p style="color:var(--text-muted);font-size:.875rem;line-height:1.6">Ya existe un reporte activo en esta zona. El problema ya fue notificado a las autoridades.</p>
+    </div>
+    <div id="dupReportInfo" style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:20px;font-size:.85rem"></div>
+    <p style="color:var(--text-muted);font-size:.82rem;margin-bottom:16px">¿Deseas confirmar que el problema <strong>continúa afectando el área</strong>?</p>
+    <div class="confirm-btns">
+      <button class="btn-cancel" onclick="closeModal('duplicateModal')"><i class="fas fa-times"></i> Cancelar</button>
+      <button class="btn-confirm" style="background:linear-gradient(135deg,var(--warning),#D97706)" onclick="confirmDuplicate()"><i class="fas fa-check"></i> Confirmar que Continúa</button>
+    </div>
+  </div>
+</div>
+
+<!-- Success -->
+<div class="modal-overlay" id="successModal">
+  <div class="modal modal-success" style="text-align:center">
+    <div class="success-anim"><i class="fas fa-check"></i></div>
+    <h2 style="font-size:1.3rem;font-weight:700;color:var(--text-main);margin-bottom:8px">¡Reporte Enviado!</h2>
+    <p style="color:var(--text-muted);font-size:.875rem">Tu incidencia ha sido registrada exitosamente.</p>
+    <div class="success-code">
+      <span>Código de Reporte</span>
+      <strong id="reportCodeDisplay"></strong>
+    </div>
+    <p class="success-hint">Guarda este código para hacer seguimiento de tu reporte en "Mis Reportes".</p>
+    <button class="btn-full" onclick="closeModal('successModal')"><i class="fas fa-check"></i> Entendido</button>
+  </div>
+</div>
+
+<!-- Report Detail -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal modal-detail">
+    <button class="modal-close" onclick="closeModal('detailModal')"><i class="fas fa-times"></i></button>
+    <h2 style="font-size:1.2rem;font-weight:700;color:var(--text-main);margin-bottom:20px;padding-right:40px">Detalle del Reporte</h2>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<!-- New Admin Modal (Super Admin only) -->
+<div class="modal-overlay" id="newAdminModal">
+  <div class="modal modal-admin">
+    <button class="modal-close" onclick="closeModal('newAdminModal')"><i class="fas fa-times"></i></button>
+    <div class="modal-header">
+      <div class="modal-icon" style="background:linear-gradient(135deg,var(--info),#4F46E5)"><i class="fas fa-user-shield"></i></div>
+      <h2>Crear Administrador</h2>
+      <p>Solo el Super Admin puede crear nuevos administradores</p>
+    </div>
+    <form id="newAdminForm" novalidate>
+      <div class="form-group">
+        <label>Nombre Completo</label>
+        <input type="text" id="adminName" placeholder="Nombre del administrador" required />
+      </div>
+      <div class="form-group">
+        <label>Correo Electrónico</label>
+        <input type="email" id="adminEmail" placeholder="admin@ejemplo.com" required />
+      </div>
+      <div class="form-group" style="position:relative">
+        <label>Contraseña</label>
+        <input type="password" id="adminPassword" placeholder="Contraseña segura" required style="padding-right:44px" />
+        <button type="button" onclick="togglePw('adminPassword',this)" style="position:absolute;right:12px;bottom:11px;background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:.85rem"><i class="fas fa-eye"></i></button>
+      </div>
+      <div id="newAdminError" class="form-error"></div>
+      <button type="submit" class="btn-full" style="background:linear-gradient(135deg,var(--info),#4F46E5)">
+        <i class="fas fa-user-shield"></i> Crear Administrador
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<!-- ===================== SCRIPT ===================== -->
+<script>
+'use strict';
+
+// ============================================================
+// STATE
+// ============================================================
+const APP = {
+  currentUser:    null,
+  reports:        [],
+  users:          [],
+  mapPicker:      null,
+  mainMap:        null,
+  mainLayer:      null,
+  markers:        [],
+  pickerMarker:   null,
+  chartType:      null,
+  chartStatus:    null,
+  photoBase64:    null,
+  reportCounter:  0,
+  pendingReport:  null,
+  notifications:  [],
+  nearbyReport:   null,
+};
+const CHITRE_LAT = 7.9637;
+const CHITRE_LNG = -80.4275;
+const SUPER_ADMIN_EMAIL = 'admin@aquareport.com';
+const DUP_RADIUS_M = 200; // metros
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  initStorage();
+  initTheme();
+  initNavbar();
+  initHeroParticles();
+  initMaps();
+  initForms();
+  initAdminFilters();
+  setDateDefault();
+  loadSession();
+  updateHeroStats();
+});
+
+// ============================================================
+// STORAGE
+// ============================================================
+function initStorage() {
+  APP.users         = JSON.parse(localStorage.getItem('aq_users') || '[]');
+  APP.reports       = JSON.parse(localStorage.getItem('aq_reports') || '[]');
+  APP.reportCounter = parseInt(localStorage.getItem('aq_counter') || '0', 10);
+  APP.notifications = JSON.parse(localStorage.getItem('aq_notifs') || '[]');
+
+  // Ensure super admin exists
+  if (!APP.users.find(u => u.email === SUPER_ADMIN_EMAIL)) {
+    APP.users.push({ id:'SUPER_ADMIN', name:'Super Administrador', email:SUPER_ADMIN_EMAIL,
+      password:'Admin123', role:'super_admin', createdAt:new Date().toISOString() });
+    saveUsers();
+  }
+}
+const saveUsers   = () => localStorage.setItem('aq_users',   JSON.stringify(APP.users));
+const saveReports = () => localStorage.setItem('aq_reports', JSON.stringify(APP.reports));
+const saveCounter = () => localStorage.setItem('aq_counter', APP.reportCounter);
+const saveNotifs  = () => localStorage.setItem('aq_notifs',  JSON.stringify(APP.notifications));
+
+// ============================================================
+// THEME
+// ============================================================
+function initTheme() {
+  const saved = localStorage.getItem('aq_theme') || 'light';
+  applyTheme(saved);
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme') || 'light';
+    const next = current === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    localStorage.setItem('aq_theme', next);
+  });
+}
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  const icon = document.getElementById('themeIcon');
+  icon.className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+}
+
+// ============================================================
+// NAVBAR
+// ============================================================
+function initNavbar() {
+  const navbar = document.getElementById('navbar');
+  const hamburger = document.getElementById('hamburger');
+  const navLinks = document.getElementById('navLinks');
+
+  window.addEventListener('scroll', () => {
+    navbar.classList.toggle('scrolled', window.scrollY > 20);
+    highlightNav();
+  });
+  hamburger.addEventListener('click', () => {
+    const open = navLinks.classList.toggle('open');
+    hamburger.classList.toggle('open', open);
+    hamburger.setAttribute('aria-expanded', open);
+  });
+  navLinks.querySelectorAll('.nav-link').forEach(l => {
+    l.addEventListener('click', () => {
+      navLinks.classList.remove('open');
+      hamburger.classList.remove('open');
+      hamburger.setAttribute('aria-expanded','false');
+    });
+  });
+
+  // User dropdown
+  const avatar = document.getElementById('userAvatar');
+  const dropdown = document.getElementById('userDropdown');
+  avatar.addEventListener('click', () => dropdown.classList.toggle('open'));
+  avatar.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' ') dropdown.classList.toggle('open'); });
+  document.addEventListener('click', e => {
+    if (!avatar.contains(e.target) && !dropdown.contains(e.target)) dropdown.classList.remove('open');
+  });
+
+  // Notification panel
+  const notifBtn   = document.getElementById('notifBtn');
+  const notifPanel = document.getElementById('notifPanel');
+  notifBtn.addEventListener('click', e => { e.stopPropagation(); notifPanel.classList.toggle('open'); renderNotifications(); });
+  document.addEventListener('click', e => {
+    if (!document.getElementById('notifWrap').contains(e.target)) notifPanel.classList.remove('open');
+  });
+}
+function highlightNav() {
+  const sections = ['inicio','reportar','mapa','mis-reportes','acerca','contacto','admin'];
+  let current = 'inicio';
+  sections.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && window.scrollY >= el.offsetTop - 90) current = id;
+  });
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.toggle('active', l.dataset.section === current));
+}
+
+// ============================================================
+// HERO PARTICLES
+// ============================================================
+function initHeroParticles() {
+  const c = document.getElementById('heroParticles');
+  if (!c) return;
+  for (let i = 0; i < 20; i++) {
+    const p = document.createElement('div');
+    p.className = 'hero-particle';
+    const s = Math.random() * 60 + 15;
+    p.style.cssText = `width:${s}px;height:${s}px;left:${Math.random()*100}%;top:${Math.random()*100}%;animation-duration:${Math.random()*14+8}s;animation-delay:-${Math.random()*14}s;opacity:${Math.random()*.2+.04}`;
+    c.appendChild(p);
+  }
+}
+
+// ============================================================
+// MAPS
+// ============================================================
+const LAYERS = {
+  standard:     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OpenStreetMap', maxZoom:19}),
+  satellite:    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {attribution:'© Esri',maxZoom:19}),
+  terrain:      L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {attribution:'© OpenTopoMap',maxZoom:17}),
+  topo:         L.tileLayer('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png', {attribution:'© Waymarked Trails', maxZoom:19, opacity:.7}),
+  humanitarian: L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {attribution:'© OSM Humanitarian',maxZoom:19}),
+};
+
+function initMaps() {
+  // Picker map
+  APP.mapPicker = L.map('reportMapPicker').setView([CHITRE_LAT, CHITRE_LNG], 14);
+  LAYERS.standard.addTo(APP.mapPicker);
+  APP.mapPicker.on('click', e => {
+    setPickerMarker(e.latlng.lat, e.latlng.lng);
+  });
+
+  // Main map
+  APP.mainMap = L.map('mainMap').setView([CHITRE_LAT, CHITRE_LNG], 13);
+  APP.mainLayer = LAYERS.standard;
+  LAYERS.standard.addTo(APP.mainMap);
+
+  // Center marker
+  L.marker([CHITRE_LAT, CHITRE_LNG], {icon: customIcon('#0077B6')})
+    .addTo(APP.mainMap)
+    .bindPopup('<div class="popup-inner"><div class="popup-type">📍 Centro de Chitré</div><div class="popup-date"><i class="fas fa-map-marker-alt"></i> Herrera, Panamá</div></div>');
+
+  renderMapMarkers();
+}
+
+function setPickerMarker(lat, lng) {
+  document.getElementById('reportLat').value = lat.toFixed(6);
+  document.getElementById('reportLng').value = lng.toFixed(6);
+  if (APP.pickerMarker) APP.pickerMarker.remove();
+  APP.pickerMarker = L.marker([lat, lng], {icon: customIcon('#10B981'), draggable: true}).addTo(APP.mapPicker);
+  APP.pickerMarker.on('dragend', e => {
+    const pos = e.target.getLatLng();
+    document.getElementById('reportLat').value = pos.lat.toFixed(6);
+    document.getElementById('reportLng').value = pos.lng.toFixed(6);
+  });
+  showToast('Ubicación marcada. Puedes arrastrar el pin para ajustar.', 'success');
+}
+
+function getGPS() {
+  if (!navigator.geolocation) { showToast('Tu dispositivo no soporta geolocalización', 'error'); return; }
+  showToast('Obteniendo ubicación GPS...', 'info');
+  navigator.geolocation.getCurrentPosition(pos => {
+    const {latitude: lat, longitude: lng} = pos.coords;
+    setPickerMarker(lat, lng);
+    APP.mapPicker.setView([lat, lng], 16);
+    showToast('Ubicación GPS obtenida correctamente', 'success');
+  }, () => showToast('No se pudo obtener la ubicación GPS', 'error'));
+}
+
+function switchLayer(name, el) {
+  if (APP.mainLayer) APP.mainMap.removeLayer(APP.mainLayer);
+  APP.mainLayer = LAYERS[name];
+  APP.mainLayer.addTo(APP.mainMap);
+  document.querySelectorAll('.layer-option').forEach(o => o.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function typeIcon(type) {
+  const map = {
+    'Fuga de agua':          {icon:'fas fa-tint-slash', color:'#3B82F6'},
+    'Tubería rota':          {icon:'fas fa-wrench',     color:'#EF4444'},
+    'Falta de suministro':   {icon:'fas fa-faucet',     color:'#10B981'},
+    'Válvula dañada':        {icon:'fas fa-cog',        color:'#F59E0B'},
+    'Desperdicio de agua':   {icon:'fas fa-exclamation-triangle', color:'#EC4899'},
+    'Contaminación del agua':{icon:'fas fa-skull-crossbones', color:'#7C3AED'},
+    'Alcantarillado':        {icon:'fas fa-toilet',     color:'#DC2626'},
+    'Conexión ilegal':       {icon:'fas fa-ban',        color:'#6B7280'},
+  };
+  return map[type] || {icon:'fas fa-map-pin', color:'#0077B6'};
+}
+
+function statusColor(status) {
+  const m = {Pendiente:'#EF4444','En revisión':'#3B82F6','En proceso':'#F59E0B',Resuelto:'#10B981',Cerrado:'#6B7280'};
+  return m[status] || '#10B981';
+}
+
+function customIcon(color, faIcon='fas fa-map-pin') {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="44" viewBox="0 0 32 44">
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="${color}" flood-opacity=".4"/>
+    </filter>
+    <path d="M16 0C7.16 0 0 7.16 0 16c0 11 16 28 16 28S32 27 32 16C32 7.16 24.84 0 16 0z" fill="${color}" filter="url(#sh)"/>
+    <circle cx="16" cy="16" r="8" fill="white" opacity=".95"/>
+    <circle cx="16" cy="16" r="4" fill="${color}"/>
+  </svg>`;
+  return L.divIcon({ html: svg, className:'', iconSize:[32,44], iconAnchor:[16,44], popupAnchor:[0,-46] });
+}
+
+function renderMapMarkers() {
+  if (!APP.mainMap) return;
+  APP.markers.forEach(m => m.remove());
+  APP.markers = [];
+  APP.reports.forEach(rep => {
+    if (!rep.lat || !rep.lng) return;
+    const color = statusColor(rep.status);
+    const m = L.marker([parseFloat(rep.lat), parseFloat(rep.lng)], {icon: customIcon(color)}).addTo(APP.mainMap);
+    const badgeKey = rep.status.replace(' ','\\ ');
+    m.bindPopup(`
+      <div class="popup-inner">
+        ${rep.photo ? `<img class="popup-img" src="${rep.photo}" alt="Foto"/>` : ''}
+        <div style="padding:${rep.photo?'10px':'0'} 0 0">
+          <div class="popup-code">${rep.code}</div>
+          <div class="popup-type">${rep.type}</div>
+          <div class="popup-date"><i class="fas fa-calendar-alt"></i> ${fmtDate(rep.date)}</div>
+          <span class="popup-badge ${rep.status}">${rep.status}</span>
+          <button class="popup-view-btn" onclick="viewReport('${rep.id}')">
+            <i class="fas fa-eye"></i> Ver Detalle
+          </button>
+        </div>
+      </div>`);
+    APP.markers.push(m);
+  });
+}
+
+// ============================================================
+// SESSION / AUTH
+// ============================================================
+function loadSession() {
+  const s = localStorage.getItem('aq_session');
+  if (s) {
+    try { loginSuccess(JSON.parse(s), false); }
+    catch { localStorage.removeItem('aq_session'); }
+  }
+  updateMyReports();
+}
+
+function loginSuccess(user, showWelcome = true) {
+  APP.currentUser = user;
+  localStorage.setItem('aq_session', JSON.stringify(user));
+  document.getElementById('guestActions').style.display = 'none';
+  document.getElementById('userActions').style.display  = 'flex';
+  document.getElementById('welcomeMsg').textContent     = `👋 ${user.name}`;
+  const nameEl = document.getElementById('reporterName');
+  if (nameEl) nameEl.value = user.name;
+
+  const isAdmin = user.role === 'admin' || user.role === 'super_admin';
+  if (isAdmin) {
+    document.getElementById('admin').style.display    = 'block';
+    document.getElementById('adminNavItem').style.display = 'list-item';
+    if (user.role === 'super_admin') document.getElementById('superAdminBtn').style.display = 'flex';
+    renderAdminTable();
+    updateAdminStats();
+    renderCharts();
+  }
+  updateNotifCount();
+  if (showWelcome) showToast(`¡Bienvenido/a, ${user.name}!`, 'success');
+  updateMyReports();
+}
+
+function logout() {
+  APP.currentUser = null;
+  localStorage.removeItem('aq_session');
+  document.getElementById('guestActions').style.display = 'block';
+  document.getElementById('userActions').style.display  = 'none';
+  document.getElementById('admin').style.display        = 'none';
+  document.getElementById('adminNavItem').style.display = 'none';
+  document.getElementById('superAdminBtn').style.display= 'none';
+  const nameEl = document.getElementById('reporterName');
+  if (nameEl) nameEl.value = '';
+  closeDropdown();
+  updateMyReports();
+  showToast('Sesión cerrada correctamente', 'info');
+}
+const closeDropdown = () => document.getElementById('userDropdown').classList.remove('open');
+function requireLogin(section) {
+  if (!APP.currentUser) { openModal('loginModal'); showToast('Debes iniciar sesión para reportar', 'info'); return; }
+  scrollToId(section);
+}
+
+// ============================================================
+// FORMS
+// ============================================================
+function initForms() {
+  // Login
+  document.getElementById('loginForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const email = document.getElementById('loginEmail').value.trim();
+    const pass  = document.getElementById('loginPassword').value;
+    const errEl = document.getElementById('loginError');
+    const user  = APP.users.find(u => u.email === email && u.password === pass);
+    if (!user) { showErr(errEl,'Correo o contraseña incorrectos.'); return; }
+    clearErr(errEl);
+    closeModal('loginModal');
+    e.target.reset();
+    loginSuccess(user);
+  });
+
+  // Register
+  document.getElementById('registerForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name  = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const pass  = document.getElementById('regPassword').value;
+    const conf  = document.getElementById('regConfirm').value;
+    const errEl = document.getElementById('registerError');
+    if (!name)                              { showErr(errEl,'El nombre es obligatorio.'); return; }
+    if (!isEmail(email))                   { showErr(errEl,'Ingresa un correo válido.'); return; }
+    if (APP.users.find(u=>u.email===email)){ showErr(errEl,'Este correo ya está registrado.'); return; }
+    if (pass.length < 8)                   { showErr(errEl,'La contraseña debe tener al menos 8 caracteres.'); return; }
+    if (pass !== conf)                     { showErr(errEl,'Las contraseñas no coinciden.'); return; }
+    clearErr(errEl);
+    const u = {id:'USR-'+Date.now(),name,email,password:pass,role:'user',createdAt:new Date().toISOString()};
+    APP.users.push(u); saveUsers();
+    closeModal('registerModal'); e.target.reset();
+    loginSuccess(u);
+    showToast('¡Cuenta creada exitosamente!','success');
+  });
+
+  document.getElementById('regPassword').addEventListener('input', e => updateStrength(e.target.value));
+
+  // Report form
+  document.getElementById('reportForm').addEventListener('submit', handleReportSubmit);
+
+  // Char counter
+  const desc = document.getElementById('reportDescription');
+  desc.addEventListener('input', () => {
+    const n = Math.min(desc.value.length, 500);
+    document.getElementById('descCharCount').textContent = `${n} / 500`;
+    if (desc.value.length > 500) desc.value = desc.value.slice(0,500);
+  });
+
+  // Photo
+  const photo   = document.getElementById('reportPhoto');
+  const upArea  = document.getElementById('uploadArea');
+  photo.addEventListener('change', e => { if(e.target.files[0]) processPhoto(e.target.files[0]); });
+  upArea.addEventListener('dragover',  e => { e.preventDefault(); upArea.classList.add('drag-over'); });
+  upArea.addEventListener('dragleave', ()  => upArea.classList.remove('drag-over'));
+  upArea.addEventListener('drop', e => {
+    e.preventDefault(); upArea.classList.remove('drag-over');
+    if (e.dataTransfer.files[0]) processPhoto(e.dataTransfer.files[0]);
+  });
+  upArea.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' ') photo.click(); });
+
+  // Contact form
+  document.getElementById('contactForm').addEventListener('submit', e => {
+    e.preventDefault();
+    showToast('Mensaje enviado. Te contactaremos pronto.','success');
+    e.target.reset();
+  });
+
+  // My reports search/filter
+  document.getElementById('searchReports').addEventListener('input', filterMyReports);
+  document.getElementById('filterStatus').addEventListener('change', filterMyReports);
+
+  // New admin form
+  document.getElementById('newAdminForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!APP.currentUser || APP.currentUser.role !== 'super_admin') { showToast('No autorizado','error'); return; }
+    const name  = document.getElementById('adminName').value.trim();
+    const email = document.getElementById('adminEmail').value.trim();
+    const pass  = document.getElementById('adminPassword').value;
+    const errEl = document.getElementById('newAdminError');
+    if (!name || !email || !pass) { showErr(errEl,'Completa todos los campos.'); return; }
+    if (!isEmail(email))          { showErr(errEl,'Correo inválido.'); return; }
+    if (APP.users.find(u=>u.email===email)) { showErr(errEl,'Este correo ya existe.'); return; }
+    if (pass.length < 8)          { showErr(errEl,'La contraseña debe tener al menos 8 caracteres.'); return; }
+    clearErr(errEl);
+    const admin = {id:'ADM-'+Date.now(),name,email,password:pass,role:'admin',createdAt:new Date().toISOString()};
+    APP.users.push(admin); saveUsers();
+    closeModal('newAdminModal'); e.target.reset();
+    showToast(`Administrador ${name} creado exitosamente.`,'success');
+  });
+
+  // Admin filters
+  ['adminFilterStatus','adminFilterType','adminFilterDate'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', () => renderAdminTable());
+  });
+}
+
+function setDateDefault() {
+  const today = new Date().toISOString().split('T')[0];
+  const el    = document.getElementById('reportDate');
+  if (el) { el.value = today; el.max = today; }
+}
+
+function selectIncident(type) {
+  if (!APP.currentUser) { openModal('loginModal'); showToast('Inicia sesión para reportar','info'); return; }
+  document.getElementById('incidentType').value = type;
+  scrollToId('reportar');
+  showToast(`Tipo seleccionado: ${type}`,'info');
+}
+
+// ============================================================
+// REPORT SUBMIT
+// ============================================================
+function handleReportSubmit(e) {
+  e.preventDefault();
+  if (!APP.currentUser) { openModal('loginModal'); return; }
+
+  const type = document.getElementById('incidentType').value;
+  const desc = document.getElementById('reportDescription').value.trim();
+  const date = document.getElementById('reportDate').value;
+  const time = document.getElementById('reportTime').value;
+  const loc  = document.getElementById('reportLocation').value.trim();
+  const lat  = document.getElementById('reportLat').value;
+  const lng  = document.getElementById('reportLng').value;
+
+  if (!type)            { showToast('Selecciona el tipo de incidencia','error'); return; }
+  if (!desc)            { showToast('Escribe una descripción detallada','error'); return; }
+  if (!date)            { showToast('Indica la fecha de la incidencia','error'); return; }
+  if (!lat || !lng)     { showToast('Marca la ubicación en el mapa o usa GPS','error'); return; }
+  if (!APP.photoBase64) { showToast('Adjunta una fotografía del problema','error'); return; }
+
+  // Check duplicates
+  const dup = findNearby(parseFloat(lat), parseFloat(lng));
+  if (dup) {
+    APP.nearbyReport = {type,desc,date,time,loc,lat,lng};
+    document.getElementById('dupReportInfo').innerHTML = `
+      <strong>${dup.code}</strong> — ${dup.type}<br>
+      <span style="color:var(--text-muted)">Reportado el ${fmtDate(dup.date)}</span><br>
+      <span class="badge badge-${dup.status.toLowerCase().replace(' ','')} " style="margin-top:6px">${dup.status}</span>`;
+    openModal('duplicateModal');
+    return;
+  }
+
+  // Store pending
+  APP.pendingReport = {type,desc,date,time,loc,lat,lng};
+  openModal('confirmModal');
+}
+
+function submitConfirmedReport() {
+  closeModal('confirmModal');
+  const r = APP.pendingReport;
+  if (!r) return;
+  createReport(r);
+  APP.pendingReport = null;
+}
+
+function confirmDuplicate() {
+  closeModal('duplicateModal');
+  if (!APP.nearbyReport) return;
+  // Still create the report but mark it as duplicate confirmation
+  createReport(APP.nearbyReport, true);
+  APP.nearbyReport = null;
+}
+
+function createReport(data, isDuplicate = false) {
+  APP.reportCounter++;
+  saveCounter();
+  const code = `REP-${new Date().getFullYear()}-${String(APP.reportCounter).padStart(4,'0')}`;
+  const report = {
+    id:          'RPT-'+Date.now(),
+    code,
+    userId:      APP.currentUser.id,
+    userName:    APP.currentUser.name,
+    userEmail:   APP.currentUser.email,
+    type:        data.type,
+    description: data.desc,
+    date:        data.date,
+    time:        data.time || '',
+    location:    data.loc,
+    lat:         data.lat,
+    lng:         data.lng,
+    photo:       APP.photoBase64 || null,
+    status:      'Pendiente',
+    isDuplicate,
+    createdAt:   new Date().toISOString(),
+  };
+  APP.reports.push(report);
+  saveReports();
+  clearForm();
+  APP.photoBase64 = null;
+  renderMapMarkers();
+  updateHeroStats();
+  updateMyReports();
+  if (APP.currentUser.role === 'admin' || APP.currentUser.role === 'super_admin') {
+    renderAdminTable(); updateAdminStats(); renderCharts();
+  }
+  addNotification(`Nuevo reporte ${code}`, `Tu reporte de "${data.type}" fue enviado exitosamente.`, 'success');
+  document.getElementById('reportCodeDisplay').textContent = code;
+  openModal('successModal');
+}
+
+function findNearby(lat, lng) {
+  const ACTIVE = ['Pendiente','En revisión','En proceso'];
+  return APP.reports.find(r => {
+    if (!r.lat || !r.lng) return false;
+    if (!ACTIVE.includes(r.status)) return false;
+    return haversine(lat, lng, parseFloat(r.lat), parseFloat(r.lng)) <= DUP_RADIUS_M;
+  });
+}
+
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const φ1 = lat1*Math.PI/180, φ2 = lat2*Math.PI/180;
+  const Δφ = (lat2-lat1)*Math.PI/180, Δλ = (lon2-lon1)*Math.PI/180;
+  const a = Math.sin(Δφ/2)**2 + Math.cos(φ1)*Math.cos(φ2)*Math.sin(Δλ/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function clearForm() {
+  document.getElementById('reportForm').reset();
+  setDateDefault();
+  if (APP.currentUser) document.getElementById('reporterName').value = APP.currentUser.name;
+  document.getElementById('descCharCount').textContent = '0 / 500';
+  removePhoto(null);
+  if (APP.pickerMarker) { APP.pickerMarker.remove(); APP.pickerMarker = null; }
+}
+
+// ============================================================
+// PHOTO
+// ============================================================
+function processPhoto(file) {
+  const allowed = ['image/jpeg','image/jpg','image/png'];
+  if (!allowed.includes(file.type)) { showToast('Solo JPG, JPEG o PNG','error'); return; }
+  if (file.size > 5*1024*1024)      { showToast('La imagen no puede superar 5MB','error'); return; }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    APP.photoBase64 = ev.target.result;
+    document.getElementById('previewImg').src = APP.photoBase64;
+    document.getElementById('uploadPlaceholder').style.display = 'none';
+    document.getElementById('uploadPreview').style.display     = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+function removePhoto(e) {
+  if (e) e.stopPropagation();
+  APP.photoBase64 = null;
+  document.getElementById('reportPhoto').value = '';
+  document.getElementById('previewImg').src    = '';
+  document.getElementById('uploadPlaceholder').style.display = 'block';
+  document.getElementById('uploadPreview').style.display     = 'none';
+}
+
+// ============================================================
+// MY REPORTS
+// ============================================================
+function updateMyReports() {
+  const authDiv    = document.getElementById('myReportsAuth');
+  const contentDiv = document.getElementById('myReportsContent');
+  if (!APP.currentUser) { authDiv.style.display='block'; contentDiv.style.display='none'; return; }
+  authDiv.style.display='none'; contentDiv.style.display='block';
+  renderMyTable(APP.reports.filter(r => r.userId === APP.currentUser.id));
+}
+function renderMyTable(reports) {
+  const tbody = document.getElementById('reportsTableBody');
+  const noDiv = document.getElementById('noReports');
+  if (!reports.length) { tbody.innerHTML=''; noDiv.style.display='flex'; return; }
+  noDiv.style.display = 'none';
+  tbody.innerHTML = reports.map(r => `
+    <tr>
+      <td><strong>${r.code}</strong>${r.isDuplicate?'<br><small style="color:var(--warning)">Confirmación de duplicado</small>':''}</td>
+      <td>${r.type}</td>
+      <td>${fmtDate(r.date)}</td>
+      <td><span class="badge ${badgeCls(r.status)}">${r.status}</span></td>
+      <td><button class="btn-sm btn-sm-view" onclick="viewReport('${r.id}')"><i class="fas fa-eye"></i> Ver</button></td>
+    </tr>`).join('');
+}
+function filterMyReports() {
+  if (!APP.currentUser) return;
+  const q = (document.getElementById('searchReports').value||'').toLowerCase();
+  const s = document.getElementById('filterStatus').value;
+  let list = APP.reports.filter(r => r.userId === APP.currentUser.id);
+  if (q) list = list.filter(r => r.code.toLowerCase().includes(q) || r.type.toLowerCase().includes(q));
+  if (s) list = list.filter(r => r.status === s);
+  renderMyTable(list);
+}
+
+// ============================================================
+// ADMIN
+// ============================================================
+function initAdminFilters() {
+  const el = document.getElementById('adminSearch');
+  if (el) el.addEventListener('input', () => renderAdminTable());
+}
+
+function renderAdminTable() {
+  const tbody     = document.getElementById('adminTableBody');
+  const q         = (document.getElementById('adminSearch')?.value||'').toLowerCase();
+  const status    = document.getElementById('adminFilterStatus')?.value||'';
+  const type      = document.getElementById('adminFilterType')?.value||'';
+  const dateFilter= document.getElementById('adminFilterDate')?.value||'';
+
+  let list = [...APP.reports];
+  if (q)          list = list.filter(r => r.code.toLowerCase().includes(q)||r.type.toLowerCase().includes(q)||r.userName.toLowerCase().includes(q));
+  if (status)     list = list.filter(r => r.status===status);
+  if (type)       list = list.filter(r => r.type===type);
+  if (dateFilter) list = list.filter(r => r.date===dateFilter);
+
+  tbody.innerHTML = !list.length
+    ? '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted)">No hay reportes que mostrar</td></tr>'
+    : list.map(r => `
+      <tr>
+        <td><strong>${r.code}</strong></td>
+        <td>${r.userName}</td>
+        <td>${r.type}</td>
+        <td>${fmtDate(r.date)}</td>
+        <td><span class="badge ${badgeCls(r.status)}">${r.status}</span></td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn-sm btn-sm-view"   onclick="viewReport('${r.id}')"><i class="fas fa-eye"></i></button>
+          <button class="btn-sm btn-sm-status" onclick="changeStatus('${r.id}')"><i class="fas fa-sync"></i></button>
+          <button class="btn-sm btn-sm-delete" onclick="deleteReport('${r.id}')"><i class="fas fa-trash"></i></button>
+        </td>
+      </tr>`).join('');
+}
+
+function updateAdminStats() {
+  const r = APP.reports;
+  document.getElementById('adminTotal').textContent         = r.length;
+  document.getElementById('adminContamination').textContent = r.filter(x=>x.type==='Contaminación del agua').length;
+  document.getElementById('adminLeaks').textContent         = r.filter(x=>x.type==='Fuga de agua').length;
+  document.getElementById('adminPending').textContent       = r.filter(x=>x.status==='Pendiente').length;
+  document.getElementById('adminResolved').textContent      = r.filter(x=>x.status==='Resuelto').length;
+  updateHeroStats();
+}
+
+function changeStatus(id) {
+  const rep = APP.reports.find(r=>r.id===id);
+  if (!rep) return;
+  const cycle = ['Pendiente','En revisión','En proceso','Resuelto','Cerrado'];
+  const next  = cycle[(cycle.indexOf(rep.status)+1)%cycle.length];
+  rep.status  = next;
+  saveReports();
+  renderAdminTable(); updateAdminStats(); renderCharts(); renderMapMarkers(); updateMyReports();
+  addNotification(`Estado actualizado`, `Reporte ${rep.code} → ${next}`, 'info');
+  showToast(`Estado actualizado: ${next}`,'success');
+}
+
+function deleteReport(id) {
+  if (!confirm('¿Eliminar este reporte? Esta acción no se puede deshacer.')) return;
+  APP.reports = APP.reports.filter(r=>r.id!==id);
+  saveReports();
+  renderAdminTable(); updateAdminStats(); renderCharts(); renderMapMarkers(); updateMyReports();
+  showToast('Reporte eliminado','info');
+}
+
+// ============================================================
+// REPORT DETAIL
+// ============================================================
+function viewReport(id) {
+  const r = APP.reports.find(x=>x.id===id);
+  if (!r) return;
+  document.getElementById('detailContent').innerHTML = `
+    <div class="detail-grid">
+      <div class="detail-item"><label>Código</label><span>${r.code}</span></div>
+      <div class="detail-item"><label>Estado</label><span class="badge ${badgeCls(r.status)}">${r.status}</span></div>
+      <div class="detail-item"><label>Tipo</label><span>${r.type}</span></div>
+      <div class="detail-item"><label>Fecha</label><span>${fmtDate(r.date)}${r.time?' · '+r.time:''}</span></div>
+      <div class="detail-item full"><label>Descripción</label><span>${esc(r.description)}</span></div>
+      <div class="detail-item"><label>Ubicación</label><span>${r.location||'No especificada'}</span></div>
+      <div class="detail-item"><label>Coordenadas</label><span>${r.lat&&r.lng?`${r.lat}, ${r.lng}`:'—'}</span></div>
+      <div class="detail-item"><label>Reportado por</label><span>${r.userName}</span></div>
+      <div class="detail-item"><label>Registrado el</label><span>${fmtDateTime(r.createdAt)}</span></div>
+    </div>
+    ${r.photo ? `<div class="detail-img"><img src="${r.photo}" alt="Foto del reporte"/></div>` : ''}
+    ${r.isDuplicate ? '<p style="margin-top:14px;font-size:.8rem;color:var(--warning);font-weight:600"><i class="fas fa-exclamation-triangle"></i> Este reporte fue enviado como confirmación de duplicado</p>' : ''}`;
+  openModal('detailModal');
+}
+
+// ============================================================
+// CHARTS
+// ============================================================
+function renderCharts() {
+  const typeData   = {};
+  const statusData = {Pendiente:0,'En revisión':0,'En proceso':0,Resuelto:0,Cerrado:0};
+  APP.reports.forEach(r => {
+    typeData[r.type]     = (typeData[r.type]||0)+1;
+    if (statusData[r.status] !== undefined) statusData[r.status]++;
+  });
+  const palette = ['#0077B6','#00B4D8','#90E0EF','#7C3AED','#10B981','#F59E0B','#EF4444','#6B7280'];
+
+  const ctxType = document.getElementById('chartType');
+  if (ctxType) {
+    if (APP.chartType) APP.chartType.destroy();
+    APP.chartType = new Chart(ctxType, {
+      type:'doughnut',
+      data:{ labels:Object.keys(typeData), datasets:[{data:Object.values(typeData),backgroundColor:palette,borderWidth:2,borderColor:'transparent'}] },
+      options:{ responsive:true, plugins:{ legend:{position:'bottom',labels:{font:{size:11},padding:14}} } }
+    });
+  }
+  const ctxSt = document.getElementById('chartStatus');
+  if (ctxSt) {
+    if (APP.chartStatus) APP.chartStatus.destroy();
+    APP.chartStatus = new Chart(ctxSt, {
+      type:'bar',
+      data:{ labels:Object.keys(statusData), datasets:[{label:'Reportes',data:Object.values(statusData),backgroundColor:['#EF4444','#3B82F6','#F59E0B','#10B981','#6B7280'],borderRadius:8,borderSkipped:false}] },
+      options:{ responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,ticks:{stepSize:1}},x:{grid:{display:false}}} }
+    });
+  }
+}
+
+// ============================================================
+// HERO STATS
+// ============================================================
+function updateHeroStats() {
+  animateCount('statTotal',    APP.reports.length);
+  animateCount('statPending',  APP.reports.filter(r=>r.status==='Pendiente').length);
+  animateCount('statResolved', APP.reports.filter(r=>r.status==='Resuelto').length);
+}
+function animateCount(id, target) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const start = parseInt(el.textContent,10)||0;
+  const dur   = 600;
+  const step  = (ts, t0) => {
+    const p = Math.min((ts-t0)/dur,1);
+    el.textContent = Math.round(start+(target-start)*p);
+    if (p<1) requestAnimationFrame(ts=>step(ts,t0));
+  };
+  requestAnimationFrame(ts=>step(ts,ts));
+}
+
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
+function addNotification(title, body, type='info') {
+  const notif = {id:'N'+Date.now(),title,body,type,time:new Date().toISOString(),read:false};
+  APP.notifications.unshift(notif);
+  if (APP.notifications.length>50) APP.notifications = APP.notifications.slice(0,50);
+  saveNotifs();
+  updateNotifCount();
+}
+function updateNotifCount() {
+  const unread = APP.notifications.filter(n=>!n.read).length;
+  const el = document.getElementById('notifCount');
+  if (unread > 0) { el.style.display='flex'; el.textContent=unread>9?'9+':unread; }
+  else              el.style.display='none';
+}
+function renderNotifications() {
+  const list = document.getElementById('notifList');
+  if (!APP.notifications.length) {
+    list.innerHTML = '<div class="notif-empty"><i class="fas fa-bell-slash" style="font-size:1.5rem;margin-bottom:8px;display:block;color:var(--gray-400)"></i>Sin notificaciones</div>';
+    return;
+  }
+  list.innerHTML = APP.notifications.slice(0,20).map(n => `
+    <div class="notif-item ${n.read?'':'unread'}" onclick="markRead('${n.id}')">
+      <div class="notif-item-title">${esc(n.title)}</div>
+      <div class="notif-item-body">${esc(n.body)}</div>
+      <div class="notif-item-time">${fmtDateTime(n.time)}</div>
+    </div>`).join('');
+  APP.notifications.forEach(n=>n.read=true);
+  saveNotifs();
+  updateNotifCount();
+}
+function markRead(id) { /* notifications are all marked on panel open */ }
+function clearNotifs() {
+  APP.notifications = [];
+  saveNotifs();
+  updateNotifCount();
+  renderNotifications();
+}
+
+// ============================================================
+// MODALS
+// ============================================================
+function openModal(id) {
+  const m = document.getElementById(id);
+  if (!m) return;
+  m.classList.add('open');
+  document.body.style.overflow='hidden';
+  const first = m.querySelector('input,button:not(.modal-close)');
+  if (first) setTimeout(()=>first.focus(),120);
+}
+function closeModal(id) {
+  const m = document.getElementById(id);
+  if (!m) return;
+  m.classList.remove('open');
+  document.body.style.overflow='';
+}
+function switchModal(from,to) { closeModal(from); setTimeout(()=>openModal(to),180); }
+
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('modal-overlay')) { e.target.classList.remove('open'); document.body.style.overflow=''; }
+});
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') document.querySelectorAll('.modal-overlay.open').forEach(m=>{m.classList.remove('open');document.body.style.overflow='';});
+});
+
+// ============================================================
+// UTILITIES
+// ============================================================
+function showErr(el, msg) { el.textContent=msg; el.classList.add('visible'); el.scrollIntoView({block:'nearest',behavior:'smooth'}); }
+function clearErr(el)     { el.textContent=''; el.classList.remove('visible'); }
+
+let _toastTimer = null;
+function showToast(msg, type='info') {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  const icons = {success:'fas fa-check-circle',error:'fas fa-times-circle',info:'fas fa-info-circle',warning:'fas fa-exclamation-circle'};
+  t.innerHTML  = `<i class="${icons[type]||icons.info}"></i> ${esc(msg)}`;
+  t.className  = `toast show ${type}`;
+  if (_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(()=>t.classList.remove('show'),3800);
+}
+
+function togglePw(id, btn) {
+  const inp = document.getElementById(id);
+  if (!inp) return;
+  if (inp.type==='password') { inp.type='text'; btn.innerHTML='<i class="fas fa-eye-slash"></i>'; }
+  else                       { inp.type='password'; btn.innerHTML='<i class="fas fa-eye"></i>'; }
+}
+
+function updateStrength(pw) {
+  let s=0;
+  if(pw.length>=8) s++;
+  if(/[A-Z]/.test(pw)) s++;
+  if(/[0-9]/.test(pw)) s++;
+  if(/[^A-Za-z0-9]/.test(pw)) s++;
+  const fill  = document.getElementById('strengthFill');
+  const label = document.getElementById('strengthLabel');
+  const colors= ['','#EF4444','#F59E0B','#00B4D8','#10B981'];
+  const labels= ['','Débil','Regular','Buena','Fuerte'];
+  if(fill)  {fill.style.width=`${s*25}%`;fill.style.background=colors[s]||'';}
+  if(label) {label.textContent=labels[s]||'';label.style.color=colors[s]||'';}
+}
+
+function scrollToId(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function isEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+function badgeCls(s) {
+  const m={Pendiente:'badge-pendiente','En revisión':'badge-revision','En proceso':'badge-proceso',Resuelto:'badge-resuelto',Cerrado:'badge-cerrado'};
+  return m[s]||'badge-pendiente';
+}
+function fmtDate(d) {
+  if(!d) return '—';
+  const [y,mo,da]=d.split('-');
+  const months=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return `${parseInt(da,10)} ${months[parseInt(mo,10)-1]} ${y}`;
+}
+function fmtDateTime(iso) {
+  if(!iso) return '—';
+  return new Date(iso).toLocaleDateString('es-PA',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+function esc(str) {
+  const m={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'};
+  return String(str).replace(/[&<>"']/g,c=>m[c]);
+}
+</script>
+</body>
+</html>
